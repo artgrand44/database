@@ -67,13 +67,13 @@ func update(t *testing.T, cache *Cache, idx int) {
 func TestCache(t *testing.T) {
 	fmt.Println("Start TestCache")
 
-	cache := newCache(100, 5*time.Minute)
+	cache := newCache(1, 100, 5*time.Minute)
 
 	for idx := range 100 {
 		add(t, cache, idx)
 	}
 
-	if cache.size() != 100 {
+	if cache.count.Load() != 100 {
 		t.Errorf("write size after inserts")
 	}
 
@@ -81,7 +81,7 @@ func TestCache(t *testing.T) {
 		update(t, cache, idx)
 	}
 
-	if cache.size() != 100 {
+	if cache.count.Load() != 100 {
 		t.Errorf("write size after inserts ")
 	}
 
@@ -89,7 +89,7 @@ func TestCache(t *testing.T) {
 		add(t, cache, idx)
 	}
 
-	if cache.size() != 100 {
+	if cache.count.Load() != 100 {
 		t.Errorf("write size after inserts")
 	}
 

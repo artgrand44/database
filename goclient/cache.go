@@ -18,35 +18,32 @@ type Node struct {
 
 type Cache struct {
 	segments []*Segment
+	count    atomic.Int32
+	limit    int32
 }
 
 type Segment struct {
 	index map[string]*Node
 	first *Node
 	last  *Node
-	limit int
+	limit int32
 	ttl   time.Duration
 	lock  sync.Mutex
+	cache *Cache
 }
 
-const nbuckets = 64
+const DEFAULT_SEGMENT_COUNT = 64
 
 var cacheGets atomic.Int32
 var cacheHits atomic.Int32
 
-func hash(s string) uint32 {
-	h := fnv.New32a()
-	h.Write([]byte(s))
-	return h.Sum32() % nbuckets
-}
+func newCache(segmentCount int, limit int, ttl time.Duration) *Cache {
+	cache := &Cache{segments: make([]*Segment, 0), count: atomic.Int32{}, limit: int32(limit)}
 
-func newCache(limit int, ttl time.Duration) *Cache {
-	segments := make([]*Segment, 0)
-
-	for range nbuckets {
-		segments = append(segments, &Segment{index: make(map[string]*Node), limit: limit / nbuckets, ttl: ttl, lock: sync.Mutex{}})
+	for range segmentCount {
+		cache.segments = append(cache.segments, &Segment{index: make(map[string]*Node), limit: int32(limit / segmentCount), ttl: ttl, lock: sync.Mutex{}, cache: cache})
 	}
-	return &Cache{segments: segments}
+	return cache
 }
 
 func buildCacheKey(sql string, args []any) string {
@@ -56,23 +53,19 @@ func buildCacheKey(sql string, args []any) string {
 func (this *Cache) add(sql string, args []any, set *DocumentSet) {
 	key := buildCacheKey(sql, args)
 
-	this.segments[hash(key)].add(key, set)
+	this.segments[this.hash(key)].add(key, set)
 }
 
 func (this *Cache) get(sql string, args []any) (*DocumentSet, bool) {
 	key := buildCacheKey(sql, args)
 
-	return this.segments[hash(key)].get(key)
+	return this.segments[this.hash(key)].get(key)
 }
 
-func (this *Cache) size() int {
-	total := 0
-
-	for _, segment := range this.segments {
-		total += segment.size()
-	}
-
-	return total
+func (this *Cache) hash(s string) uint32 {
+	h := fnv.New32a()
+	h.Write([]byte(s))
+	return h.Sum32() % uint32(len(this.segments))
 }
 
 func getHitRatio() int32 {
@@ -97,10 +90,13 @@ func (this *Segment) add(key string, set *DocumentSet) {
 		this.index[key] = node
 		this.addToList(node)
 
-		if len(this.index) > this.limit {
+		count := this.cache.count.Add(1)
+
+		if len(this.index) > int(this.limit) || count > this.cache.limit {
 			oldest := this.first
 			this.removeFromList(oldest)
 			delete(this.index, oldest.key)
+			this.cache.count.Add(-1)
 		}
 	}
 }
@@ -129,6 +125,7 @@ func (this *Segment) get(key string) (*DocumentSet, bool) {
 		if time.Since(node.timestamp) > this.ttl {
 			this.removeFromList(node)
 			delete(this.index, node.key)
+			this.cache.count.Add(-1)
 
 			return nil, false
 		} else {
@@ -163,11 +160,4 @@ func (this *Segment) removeFromList(node *Node) {
 	if this.last == node {
 		this.last = node.prev
 	}
-}
-
-func (this *Segment) size() int {
-	this.lock.Lock()
-	defer this.lock.Unlock()
-
-	return len(this.index)
 }
