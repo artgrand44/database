@@ -2,6 +2,7 @@ package artdb
 
 import (
 	"fmt"
+	"hash/fnv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -16,6 +17,10 @@ type Node struct {
 }
 
 type Cache struct {
+	segments []*Segment
+}
+
+type Segment struct {
 	index map[string]*Node
 	first *Node
 	last  *Node
@@ -24,39 +29,50 @@ type Cache struct {
 	lock  sync.Mutex
 }
 
+const nbuckets = 64
+
 var cacheGets atomic.Int32
 var cacheHits atomic.Int32
 
+func hash(s string) uint32 {
+	h := fnv.New32a()
+	h.Write([]byte(s))
+	return h.Sum32() % nbuckets
+}
+
 func newCache(limit int, ttl time.Duration) *Cache {
-	return &Cache{index: make(map[string]*Node), limit: limit, ttl: ttl, lock: sync.Mutex{}}
+	segments := make([]*Segment, 0)
+
+	for range nbuckets {
+		segments = append(segments, &Segment{index: make(map[string]*Node), limit: limit, ttl: ttl, lock: sync.Mutex{}})
+	}
+	return &Cache{segments: segments}
 }
 
 func buildCacheKey(sql string, args []any) string {
 	return fmt.Sprintf("sql: %s args: %v", sql, args)
 }
 
-func (this *Cache) get(sql string, args []any) (*DocumentSet, bool) {
-	this.lock.Lock()
-	defer this.lock.Unlock()
-
-	cacheGets.Add(1)
+func (this *Cache) add(sql string, args []any, set *DocumentSet) {
 	key := buildCacheKey(sql, args)
 
-	if node, success := this.index[key]; success {
-		if time.Since(node.timestamp) > this.ttl {
-			this.removeFromList(node)
-			delete(this.index, node.key)
+	this.segments[hash(key)].add(key, set)
+}
 
-			return nil, false
-		} else {
-			this.moveToEnd(node)
-			cacheHits.Add(1)
+func (this *Cache) get(sql string, args []any) (*DocumentSet, bool) {
+	key := buildCacheKey(sql, args)
 
-			return node.value, success
-		}
+	return this.segments[hash(key)].get(key)
+}
+
+func (this *Cache) size() int {
+	total := 0
+
+	for _, segment := range this.segments {
+		total += segment.size()
 	}
 
-	return nil, false
+	return total
 }
 
 func getHitRatio() int32 {
@@ -67,11 +83,9 @@ func getHitRatio() int32 {
 	return (cacheHits.Load() * 100) / cacheGets.Load()
 }
 
-func (this *Cache) add(sql string, args []any, set *DocumentSet) {
+func (this *Segment) add(key string, set *DocumentSet) {
 	this.lock.Lock()
 	defer this.lock.Unlock()
-
-	key := buildCacheKey(sql, args)
 
 	if node, found := this.index[key]; found {
 		node.value = set
@@ -91,7 +105,7 @@ func (this *Cache) add(sql string, args []any, set *DocumentSet) {
 	}
 }
 
-func (this *Cache) addToList(node *Node) {
+func (this *Segment) addToList(node *Node) {
 	node.next = nil
 	node.prev = this.last
 
@@ -105,12 +119,35 @@ func (this *Cache) addToList(node *Node) {
 
 }
 
-func (this *Cache) moveToEnd(node *Node) {
+func (this *Segment) get(key string) (*DocumentSet, bool) {
+	this.lock.Lock()
+	defer this.lock.Unlock()
+
+	cacheGets.Add(1)
+
+	if node, success := this.index[key]; success {
+		if time.Since(node.timestamp) > this.ttl {
+			this.removeFromList(node)
+			delete(this.index, node.key)
+
+			return nil, false
+		} else {
+			this.moveToEnd(node)
+			cacheHits.Add(1)
+
+			return node.value, success
+		}
+	}
+
+	return nil, false
+}
+
+func (this *Segment) moveToEnd(node *Node) {
 	this.removeFromList(node)
 	this.addToList(node)
 }
 
-func (this *Cache) removeFromList(node *Node) {
+func (this *Segment) removeFromList(node *Node) {
 	if node.prev != nil {
 		node.prev.next = node.next
 	}
@@ -126,4 +163,11 @@ func (this *Cache) removeFromList(node *Node) {
 	if this.last == node {
 		this.last = node.prev
 	}
+}
+
+func (this *Segment) size() int {
+	this.lock.Lock()
+	defer this.lock.Unlock()
+
+	return len(this.index)
 }

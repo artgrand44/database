@@ -73,7 +73,7 @@ func TestCache(t *testing.T) {
 		add(t, cache, idx)
 	}
 
-	if len(cache.index) != 100 {
+	if cache.size() != 100 {
 		t.Errorf("write size after inserts")
 	}
 
@@ -81,15 +81,15 @@ func TestCache(t *testing.T) {
 		update(t, cache, idx)
 	}
 
-	if len(cache.index) != 100 {
-		t.Errorf("write size after inserts")
+	if cache.size() != 100 {
+		t.Errorf("write size after inserts ")
 	}
 
 	for idx := 200; idx < 250; idx++ {
 		add(t, cache, idx)
 	}
 
-	if len(cache.index) != 100 {
+	if cache.size() != 100 {
 		t.Errorf("write size after inserts")
 	}
 

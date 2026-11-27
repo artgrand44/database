@@ -29,48 +29,6 @@ type PounderContext struct {
 	client       *Client
 }
 
-func testPounderCached(t *testing.T) {
-	handler := GetHandler("defaultcluster")
-
-	for handler.getServerCount() == 0 {
-		time.Sleep(1 * time.Second)
-	}
-
-	batchClient := CreateBatchClient("defaultcluster", "admin", "admin")
-	fmt.Println("after getting batch client")
-	batchContext := createPounderContext(t, batchClient, 10000, 100000, 20, 150+20)
-
-	batchContext.load()
-
-	client := CreateClient("defaultcluster", "admin", "admin", 1000, 30*time.Second)
-	context := createPounderContext(t, client, 10000, 10000, 20, 150+20)
-
-	f, _ := os.Create("cpu.prof")
-	pprof.StartCPUProfile(f)
-	defer pprof.StopCPUProfile()
-
-	context.startTest()
-}
-
-func testPounder(t *testing.T) {
-	handler := GetHandler("defaultcluster")
-
-	for handler.getServerCount() == 0 {
-		time.Sleep(1 * time.Second)
-	}
-
-	batchClient := CreateBatchClient("defaultcluster", "admin", "admin")
-	batchContext := createPounderContext(t, batchClient, 10000, 100000, 20, 150+20)
-
-	batchContext.load()
-
-	client := CreateClient("defaultcluster", "admin", "admin", 0, 5*time.Hour)
-	context := createPounderContext(t, client, 10000, 100000, 20, 150+20)
-
-	context.startTest()
-	fmt.Println("Done")
-}
-
 func TestMini(t *testing.T) {
 	fmt.Println("Start TestMini")
 
