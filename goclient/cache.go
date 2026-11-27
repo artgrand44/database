@@ -44,7 +44,7 @@ func newCache(limit int, ttl time.Duration) *Cache {
 	segments := make([]*Segment, 0)
 
 	for range nbuckets {
-		segments = append(segments, &Segment{index: make(map[string]*Node), limit: limit, ttl: ttl, lock: sync.Mutex{}})
+		segments = append(segments, &Segment{index: make(map[string]*Node), limit: limit / nbuckets, ttl: ttl, lock: sync.Mutex{}})
 	}
 	return &Cache{segments: segments}
 }
