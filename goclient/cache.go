@@ -36,6 +36,7 @@ const DEFAULT_SEGMENT_COUNT = 64
 
 var cacheGets atomic.Int32
 var cacheHits atomic.Int32
+var cacheDeletes atomic.Int32
 
 func newCache(segmentCount int, limit int, ttl time.Duration) *Cache {
 	cache := &Cache{segments: make([]*Segment, 0), count: atomic.Int32{}, limit: int32(limit)}
@@ -93,6 +94,7 @@ func (this *Segment) add(key string, set *DocumentSet) {
 		count := this.cache.count.Add(1)
 
 		if len(this.index) > int(this.limit) || count > this.cache.limit {
+			cacheDeletes.Add(1)
 			oldest := this.first
 			this.removeFromList(oldest)
 			delete(this.index, oldest.key)
@@ -126,6 +128,7 @@ func (this *Segment) get(key string) (*DocumentSet, bool) {
 			this.removeFromList(node)
 			delete(this.index, node.key)
 			this.cache.count.Add(-1)
+			cacheDeletes.Add(1)
 
 			return nil, false
 		} else {

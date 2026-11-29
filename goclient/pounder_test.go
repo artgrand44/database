@@ -165,16 +165,14 @@ func getName(idx int32) string {
 }
 
 func (this *PounderContext) getRandom() int32 {
-	const maxAttempts = 10000
+	samples := 4
+	sum := 0
 
-	for i := 0; i < maxAttempts; i++ {
-		val := rand.NormFloat64()*1 + 0
-		if val >= 0.0 && val <= float64(this.items-1) {
-			return int32(val)
-		}
+	for range samples {
+		sum += rand.Intn((this.items / samples) - 1)
 	}
 
-	return int32(this.items / 2)
+	return int32(sum)
 }
 
 func (this *PounderContext) insert(idx int32) {
@@ -256,10 +254,11 @@ func (this *PounderContext) stats() {
 	transactions := this.reads.Load() + this.writes.Load() + this.deletes.Load()
 	tps := float64(transactions) / float64(millis) * 1000
 
-	fmt.Printf("Per read %10.4f tps %d hits %d puts %d reads %d completed %d\n",
+	fmt.Printf("Per read %10.4f tps %d hits %d deletes %d puts %d reads %d completed %d\n",
 		timePerRead,
 		int32(tps),
 		getHitRatio(),
+		cacheDeletes.Load(),
 		totalPuts.Load(),
 		this.writes.Load(),
 		this.completions.Load())
