@@ -3,6 +3,7 @@ package artdb
 import (
 	"bytes"
 	"encoding/binary"
+	"math"
 )
 
 func readByte(buffer *bytes.Buffer) byte {
@@ -23,6 +24,19 @@ func readBytes(count int, buffer *bytes.Buffer) []byte {
 	return bytes
 }
 
+func readFloat32(buffer *bytes.Buffer) float32 {
+	data := readBytes(4, buffer)
+	bits := binary.LittleEndian.Uint32(data)
+
+	return math.Float32frombits(bits)
+}
+
+func readFloat64(buffer *bytes.Buffer) float64 {
+	data := readBytes(8, buffer)
+	bits := binary.LittleEndian.Uint64(data)
+
+	return math.Float64frombits(bits)
+}
 func readInt(buffer *bytes.Buffer) int {
 	data := readBytes(4, buffer)
 
@@ -65,7 +79,9 @@ func readObjectFrom(buffer *bytes.Buffer) any {
 	case ObjectTypeByte:
 		return readByte(buffer)
 	case ObjectTypeFloat:
-		return 0.0
+		return readFloat32(buffer)
+	case ObjectTypeDouble:
+		return readFloat64(buffer)
 	case ObjectTypeInteger:
 		return readInt(buffer)
 	case ObjectTypeLong:

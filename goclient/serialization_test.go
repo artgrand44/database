@@ -27,6 +27,47 @@ func TestInt(t *testing.T) {
 		t.Errorf("Wrong deserialized value for integer bytes ")
 	}
 }
+
+func TestFloat32(t *testing.T) {
+	bytes := writeObject(float32(5.0))
+
+	if len(bytes) != 5 {
+		t.Errorf("Wrong length for float32 bytes %d", len(bytes))
+	}
+
+	out := readObject(bytes)
+
+	outFloat, ok := out.(float32)
+
+	if !ok {
+		t.Errorf("error converting output")
+	}
+
+	if outFloat != float32(5.0) {
+		t.Errorf("Wrong deserialized value for integer bytes ")
+	}
+}
+
+func TestFloat64(t *testing.T) {
+	bytes := writeObject(float64(5.0))
+
+	if len(bytes) != 9 {
+		t.Errorf("Wrong length for float32 bytes %d", len(bytes))
+	}
+
+	out := readObject(bytes)
+
+	outFloat, ok := out.(float64)
+
+	if !ok {
+		t.Errorf("error converting output")
+	}
+
+	if outFloat != float64(5.0) {
+		t.Errorf("Wrong deserialized value for integer bytes ")
+	}
+}
+
 func TestInt16(t *testing.T) {
 	bytes := writeObject(int16(25))
 

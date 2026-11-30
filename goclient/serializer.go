@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"math"
 )
 
 func isSerializable(obj any) bool {
@@ -17,6 +18,8 @@ func isSerializable(obj any) bool {
 	case byte:
 		return true
 	case float32:
+		return true
+	case float64:
 		return true
 	case int:
 		return true
@@ -67,6 +70,26 @@ func writeBytes(data []byte, buffer *bytes.Buffer) {
 	buffer.Write(data)
 }
 
+func writeFloat32(data float32, buffer *bytes.Buffer) {
+	buf := make([]byte, 4)
+
+	binary.LittleEndian.PutUint32(buf, math.Float32bits(data))
+
+	if err := binary.Write(buffer, binary.BigEndian, buf); err != nil {
+		fmt.Println(err)
+	}
+}
+
+func writeFloat64(data float64, buffer *bytes.Buffer) {
+	buf := make([]byte, 8)
+
+	binary.LittleEndian.PutUint64(buf, math.Float64bits(data))
+
+	if err := binary.Write(buffer, binary.BigEndian, buf); err != nil {
+		fmt.Println(err)
+	}
+}
+
 func writeInt(data int, buffer *bytes.Buffer) {
 	if err := binary.Write(buffer, binary.BigEndian, int32(data)); err != nil {
 		fmt.Println(err)
@@ -115,7 +138,11 @@ func writeObjectTo(obj any, buffer *bytes.Buffer) {
 		writeByte(byte(ObjectTypeByte), buffer)
 		writeByte(v, buffer)
 	case float32:
-
+		writeByte(byte(ObjectTypeFloat), buffer)
+		writeFloat32(v, buffer)
+	case float64:
+		writeByte(byte(ObjectTypeDouble), buffer)
+		writeFloat64(v, buffer)
 	case int:
 		writeByte(byte(ObjectTypeInteger), buffer)
 		writeInt(v, buffer)
