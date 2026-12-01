@@ -58,6 +58,8 @@ public class Server implements HttpHandler, FullBytesCallback {
 	
 	private static Server instance;
 	
+	private final static int ZIP_MIN = 100 * 1024;
+	
 	public Server(String properties) throws Exception {
 		ConnectionInfo info = Utils.isKubernetes() ? ConnectionInfo.fromKubernetes() : ConnectionInfo.fromProperties(properties);
 		
@@ -146,11 +148,11 @@ public class Server implements HttpHandler, FullBytesCallback {
 		
 		try {
 			Object response = Dispatcher.handle(exchange, exchange.getRequestURI(), params, message);
-			HeaderValues headers = exchange.getRequestHeaders().get("Content-Encoding");
-			boolean zip = headers != null && headers.contains("gzip");
 			
 			if (response instanceof byte[] bytes) {
-				if (zip) {
+				HeaderValues headers = exchange.getRequestHeaders().get("Accept-Encoding");
+				
+				if (bytes.length > ZIP_MIN && headers != null && headers.contains("gzip")) {
 					bytes = ZipUtils.compress(bytes);
 					exchange.getResponseHeaders().add(new HttpString("Content-Encoding"), "gzip");					
 				}

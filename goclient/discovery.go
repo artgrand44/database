@@ -107,7 +107,10 @@ func (this *DiscoveryHandler) deleteServer(uri string) {
 	delete(this.timestamps, uri)
 
 	idx := slices.Index(this.servers, uri)
-	this.servers = slices.Delete(this.servers, idx, idx+1)
+
+	if idx != -1 {
+		this.servers = slices.Delete(this.servers, idx, idx+1)
+	}
 
 	this.lock.Unlock()
 

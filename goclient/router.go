@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/klauspost/compress/gzip"
 	"golang.org/x/net/http2"
 )
 
@@ -111,6 +112,7 @@ func post(uri string, user string, password string, body []byte) ([]byte, error)
 
 func postWithClient(client *http.Client, uri string, user string, password string, body []byte) ([]byte, error) {
 	totalPuts.Add(1)
+
 	req, err := http.NewRequest("POST", uri, bytes.NewBuffer(body))
 
 	if err != nil {
@@ -118,6 +120,8 @@ func postWithClient(client *http.Client, uri string, user string, password strin
 	}
 
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept-Encoding", "gzip")
+
 	req.SetBasicAuth(user, password)
 
 	resp, err := client.Do(req)
@@ -132,12 +136,26 @@ func postWithClient(client *http.Client, uri string, user string, password strin
 		return nil, errors.New(resp.Header.Get("Warning"))
 	}
 
-	var buf bytes.Buffer
+	encoding := resp.Header.Get("Content-Encoding")
 
-	if _, err = io.Copy(&buf, resp.Body); err != nil {
-		return nil, err
+	if encoding == "gzip" {
+		gzReader, err := gzip.NewReader(resp.Body)
+
+		if err != nil {
+			return nil, fmt.Errorf("failed to create gzip reader: %w", err)
+		}
+
+		defer gzReader.Close() // Ensure the reader is closed
+
+		return io.ReadAll(gzReader)
+	} else {
+		var buf bytes.Buffer
+
+		if _, err = io.Copy(&buf, resp.Body); err != nil {
+			return nil, err
+		}
+		return buf.Bytes(), nil
 	}
-	return buf.Bytes(), nil
 }
 
 func (this *Router) post(template string, body []byte) ([]byte, error) {
