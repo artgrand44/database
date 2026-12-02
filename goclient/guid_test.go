@@ -9,7 +9,7 @@ import (
 func TestGUID1(t *testing.T) {
 	fmt.Println("Start TestGUID")
 
-	handler := GetHandler("defaultcluster")
+	handler := createHandler("defaultcluster")
 
 	for handler.getServerCount() == 0 {
 		time.Sleep(1 * time.Second)

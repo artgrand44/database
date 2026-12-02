@@ -33,7 +33,7 @@ var serverTTL = 2 * time.Minute
 var pollDelay = 2 * time.Second
 var checkDelay = 30 * time.Second
 
-func GetHandler(cluster string) *DiscoveryHandler {
+func createHandler(cluster string) *DiscoveryHandler {
 	handlersLock.Lock()
 
 	handler, found := handlers[cluster]

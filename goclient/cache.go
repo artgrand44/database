@@ -17,9 +17,10 @@ type Node struct {
 }
 
 type Cache struct {
-	segments []*Segment
-	count    atomic.Int32
-	limit    int32
+	segments   []*Segment
+	count      atomic.Int32
+	references atomic.Int32
+	limit      int32
 }
 
 type Segment struct {
@@ -39,7 +40,7 @@ var cacheHits atomic.Int32
 var cacheDeletes atomic.Int32
 
 func newCache(segmentCount int, limit int, ttl time.Duration) *Cache {
-	cache := &Cache{segments: make([]*Segment, 0), count: atomic.Int32{}, limit: int32(limit)}
+	cache := &Cache{segments: make([]*Segment, 0), count: atomic.Int32{}, limit: int32(limit), references: atomic.Int32{}}
 
 	for range segmentCount {
 		cache.segments = append(cache.segments, &Segment{index: make(map[string]*Node), limit: int32(limit / segmentCount), ttl: ttl, lock: sync.Mutex{}, cache: cache})
@@ -55,6 +56,14 @@ func (this *Cache) add(sql string, args []any, set *DocumentSet) {
 	key := buildCacheKey(sql, args)
 
 	this.segments[this.hash(key)].add(key, set)
+}
+
+func (this *Cache) Close() error {
+	for _, segment := range this.segments {
+		segment.close()
+	}
+
+	return nil
 }
 
 func (this *Cache) get(sql string, args []any) (*DocumentSet, bool) {
@@ -117,6 +126,9 @@ func (this *Segment) addToList(node *Node) {
 
 }
 
+func (this *Segment) close() {
+
+}
 func (this *Segment) get(key string) (*DocumentSet, bool) {
 	this.lock.Lock()
 	defer this.lock.Unlock()

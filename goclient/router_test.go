@@ -12,7 +12,7 @@ func TestRouter(t *testing.T) {
 	initAll()
 	go startServer()
 
-	router := createRouter("router", GetHandler("router"), "admin", "admin")
+	router := createRouter("router", createHandler("router"), "admin", "admin")
 	cargs := ClientArgs{sql: "select a from b", shard: "", parameters: make([]any, 0)}
 
 	go sendServerPings(t)

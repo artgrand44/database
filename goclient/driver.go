@@ -83,6 +83,7 @@ func (this DBDriver) Open(name string) (driver.Conn, error) {
 	return &DBConn{client: client}, nil
 }
 func (this *DBConn) Close() error {
+	this.client.Close()
 	return nil
 }
 

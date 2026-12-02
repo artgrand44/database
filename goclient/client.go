@@ -9,10 +9,11 @@ import (
 )
 
 type Client struct {
-	router   *Router
-	cache    *Cache
-	batch    bool
-	database string
+	router     *Router
+	cache      *Cache
+	batch      bool
+	database   string
+	clientInfo ClientInfo
 }
 
 type ClientInfo struct {
@@ -41,7 +42,7 @@ func CreateClient(cluster string, user string, password string, cacheSize int, c
 	router, success := routers[info]
 
 	if !success {
-		router = createRouter(cluster, GetHandler(cluster), user, password)
+		router = createRouter(cluster, createHandler(cluster), user, password)
 		routers[info] = router
 	}
 
@@ -56,7 +57,9 @@ func CreateClient(cluster string, user string, password string, cacheSize int, c
 		caches[info] = cache
 	}
 
-	return &Client{router: router, cache: cache}
+	cache.references.Add(1)
+
+	return &Client{router: router, cache: cache, clientInfo: info}
 }
 func checkParameters(args []any) bool {
 	for _, arg := range args {
@@ -66,6 +69,18 @@ func checkParameters(args []any) bool {
 	}
 
 	return true
+}
+
+func (this *Client) Close() error {
+	lock.Lock()
+	defer lock.Unlock()
+
+	if this.cache != nil && this.cache.references.Add(-1) == 0 {
+		this.cache.Close()
+		delete(caches, this.clientInfo)
+	}
+
+	return nil
 }
 
 func (this *Client) CreateBatch() *Batch {

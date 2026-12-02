@@ -28,6 +28,8 @@ func TestBatchClient(t *testing.T) {
 	time.Sleep(10 * time.Second)
 
 	client := CreateClient("router", "admin", "admin", 0, 12*time.Hour)
+	defer client.Close()
+
 	comp := &sync.WaitGroup{}
 
 	for range 10 {
