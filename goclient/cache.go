@@ -52,6 +52,7 @@ func newCache(segmentCount int, limit int, ttl time.Duration) *Cache {
 	}
 
 	cache.closed.Store(false)
+	go cache.cleanup()
 
 	return cache
 }
@@ -66,10 +67,18 @@ func (this *Cache) add(sql string, args []any, set *DocumentSet) {
 	this.segments[this.hash(key)].add(key, set)
 }
 
-func (this *Cache) Close() error {
-	for _, segment := range this.segments {
-		segment.close()
+func (this *Cache) cleanup() {
+	for !this.closed.Load() {
+		for _, segment := range this.segments {
+			segment.cleanup()
+		}
+
+		time.Sleep(10 * time.Second)
 	}
+}
+
+func (this *Cache) Close() error {
+	this.closed.Store(true)
 
 	return nil
 }
@@ -117,9 +126,17 @@ func (this *Segment) add(key string, set *DocumentSet) {
 	}
 }
 
-func (this *Segment) close() {
+func (this *Segment) cleanup() {
+	this.lock.Lock()
+	defer this.lock.Unlock()
 
+	for _, node := range this.index {
+		if time.Since(node.timestamp) > this.ttl {
+			this.remove(node)
+		}
+	}
 }
+
 func (this *Segment) get(key string) (*DocumentSet, bool) {
 	this.lock.Lock()
 	defer this.lock.Unlock()
