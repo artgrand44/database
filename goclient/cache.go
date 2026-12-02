@@ -16,17 +16,21 @@ type Node struct {
 	timestamp time.Time
 }
 
+type NodeList struct {
+	first *Node
+	last  *Node
+}
 type Cache struct {
 	segments   []*Segment
 	count      atomic.Int32
 	references atomic.Int32
 	limit      int32
+	closed     atomic.Bool
 }
 
 type Segment struct {
 	index map[string]*Node
-	first *Node
-	last  *Node
+	list  *NodeList
 	limit int32
 	ttl   time.Duration
 	lock  sync.Mutex
@@ -40,11 +44,15 @@ var cacheHits atomic.Int32
 var cacheDeletes atomic.Int32
 
 func newCache(segmentCount int, limit int, ttl time.Duration) *Cache {
-	cache := &Cache{segments: make([]*Segment, 0), count: atomic.Int32{}, limit: int32(limit), references: atomic.Int32{}}
+	cache := &Cache{segments: make([]*Segment, 0), count: atomic.Int32{}, limit: int32(limit), references: atomic.Int32{}, closed: atomic.Bool{}}
 
 	for range segmentCount {
-		cache.segments = append(cache.segments, &Segment{index: make(map[string]*Node), limit: int32(limit / segmentCount), ttl: ttl, lock: sync.Mutex{}, cache: cache})
+		segment := &Segment{index: make(map[string]*Node), limit: int32(limit / segmentCount), ttl: ttl, lock: sync.Mutex{}, cache: cache, list: &NodeList{}}
+		cache.segments = append(cache.segments, segment)
 	}
+
+	cache.closed.Store(false)
+
 	return cache
 }
 
@@ -93,37 +101,20 @@ func (this *Segment) add(key string, set *DocumentSet) {
 	if node, found := this.index[key]; found {
 		node.value = set
 		node.timestamp = time.Now()
-		this.moveToEnd(node)
+		this.list.remove(node)
+		this.list.add(node)
 	} else {
 		node := &Node{key: key, value: set, timestamp: time.Now()}
 
 		this.index[key] = node
-		this.addToList(node)
+		this.list.add(node)
 
 		count := this.cache.count.Add(1)
 
 		if len(this.index) > int(this.limit) || count > this.cache.limit {
-			cacheDeletes.Add(1)
-			oldest := this.first
-			this.removeFromList(oldest)
-			delete(this.index, oldest.key)
-			this.cache.count.Add(-1)
+			this.remove(this.list.first)
 		}
 	}
-}
-
-func (this *Segment) addToList(node *Node) {
-	node.next = nil
-	node.prev = this.last
-
-	if this.first == nil {
-		this.first = node
-	}
-
-	if this.last != nil {
-		this.last.next = node
-	}
-
 }
 
 func (this *Segment) close() {
@@ -137,14 +128,12 @@ func (this *Segment) get(key string) (*DocumentSet, bool) {
 
 	if node, success := this.index[key]; success {
 		if time.Since(node.timestamp) > this.ttl {
-			this.removeFromList(node)
-			delete(this.index, node.key)
-			this.cache.count.Add(-1)
-			cacheDeletes.Add(1)
+			this.remove(node)
 
 			return nil, false
 		} else {
-			this.moveToEnd(node)
+			this.list.remove(node)
+			this.list.add(node)
 			cacheHits.Add(1)
 
 			return node.value, success
@@ -154,12 +143,28 @@ func (this *Segment) get(key string) (*DocumentSet, bool) {
 	return nil, false
 }
 
-func (this *Segment) moveToEnd(node *Node) {
-	this.removeFromList(node)
-	this.addToList(node)
+func (this *Segment) remove(node *Node) {
+	cacheDeletes.Add(1)
+	this.list.remove(node)
+	delete(this.index, node.key)
+	this.cache.count.Add(-1)
 }
 
-func (this *Segment) removeFromList(node *Node) {
+func (this *NodeList) add(node *Node) {
+	node.next = nil
+	node.prev = this.last
+
+	if this.first == nil {
+		this.first = node
+	}
+
+	if this.last != nil {
+		this.last.next = node
+	}
+
+}
+
+func (this *NodeList) remove(node *Node) {
 	if node.prev != nil {
 		node.prev.next = node.next
 	}
