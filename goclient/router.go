@@ -34,20 +34,20 @@ type BatchEntry struct {
 }
 
 type Router struct {
-	handler        *DiscoveryHandler
-	user           string
-	password       string
-	currentBatch   []*BatchEntry
-	batchStartTime time.Time
-	lock           sync.Mutex
-	client         *http.Client
-	references     atomic.Int32
+	discoveryHandler *DiscoveryHandler
+	user             string
+	password         string
+	currentBatch     []*BatchEntry
+	batchStartTime   time.Time
+	lock             sync.Mutex
+	client           *http.Client
+	references       atomic.Int32
 }
 
 var client *http.Client
 var httpClient *http.Client
 
-func createRouter(cluster string, handler *DiscoveryHandler, user string, password string) *Router {
+func createRouter(cluster string, user string, password string) *Router {
 	var myclient *http.Client
 
 	if cluster == "router" {
@@ -55,7 +55,7 @@ func createRouter(cluster string, handler *DiscoveryHandler, user string, passwo
 	} else {
 		myclient = client
 	}
-	return &Router{client: myclient, handler: handler, user: user, password: password}
+	return &Router{client: myclient, discoveryHandler: createDiscoveryHandler(cluster), user: user, password: password}
 }
 
 func (this *Router) batch(path string, body []byte) ([]byte, error) {
@@ -161,7 +161,7 @@ func postWithClient(client *http.Client, uri string, user string, password strin
 
 func (this *Router) post(template string, body []byte) ([]byte, error) {
 	for {
-		host, success := this.handler.GetServer()
+		host, success := this.discoveryHandler.GetServer()
 
 		if !success {
 			return nil, errors.New("There are no servers available")
@@ -170,7 +170,7 @@ func (this *Router) post(template string, body []byte) ([]byte, error) {
 		resp, err := postWithClient(this.client, "http://"+host+template, this.user, this.password, body)
 
 		if err != nil && strings.HasPrefix(err.Error(), NETWORK_ERROR) {
-			this.handler.deleteServer(host)
+			this.discoveryHandler.deleteServer(host)
 		} else {
 			return resp, err
 		}

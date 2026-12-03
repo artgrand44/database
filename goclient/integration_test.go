@@ -9,7 +9,7 @@ import (
 func TestIntegration(t *testing.T) {
 	fmt.Println("Start TestIntegration")
 
-	handler := createHandler("defaultcluster")
+	handler := createDiscoveryHandler("defaultcluster")
 
 	for handler.getServerCount() == 0 {
 		time.Sleep(1 * time.Second)

@@ -32,7 +32,7 @@ type PounderContext struct {
 func TestMini(t *testing.T) {
 	fmt.Println("Start TestMini")
 
-	handler := createHandler("defaultcluster")
+	handler := createDiscoveryHandler("defaultcluster")
 
 	for handler.getServerCount() == 0 {
 		time.Sleep(1 * time.Second)

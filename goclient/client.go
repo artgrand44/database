@@ -42,7 +42,7 @@ func CreateClient(cluster string, user string, password string, cacheSize int, c
 	router, success := routers[info]
 
 	if !success {
-		router = createRouter(cluster, createHandler(cluster), user, password)
+		router = createRouter(cluster, user, password)
 		routers[info] = router
 	}
 

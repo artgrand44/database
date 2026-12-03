@@ -19,7 +19,7 @@ func TestDiscovery(t *testing.T) {
 
 	initAll()
 
-	handler := createHandler(cluster)
+	handler := createDiscoveryHandler(cluster)
 
 	for range 10 {
 		sendPing(t, "cluster", 8080)
