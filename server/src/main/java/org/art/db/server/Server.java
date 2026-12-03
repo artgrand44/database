@@ -65,6 +65,8 @@ public class Server implements HttpHandler, FullBytesCallback {
 		
 		this.handler =  new DiscoveryHandler(info, true);
 		this.port = Integer.valueOf(this.handler.getLocalPort());
+		
+		logger.info("Start on port " + this.port);
 				
 		try {
 			SecurityHandler.getInstance().setEnabled(true);

@@ -9,20 +9,20 @@ import (
 func TestDiscovery(t *testing.T) {
 	fmt.Println("Start TestDiscovery")
 
-	serverTTL = 100 * time.Millisecond
 	pollDelay = 50 * time.Microsecond
 	checkDelay = 5 * time.Second
 
 	const cluster = "cluster"
-	const first = "127.0.0.51:8080"
-	const cirst = "127.0.0.51:80801"
+	const first = "127.0.0.51:8083"
+	const cirst = "127.0.0.51:8084"
 
 	initAll()
 
 	handler := createDiscoveryHandler(cluster)
+	handler.ttl = 100 * time.Millisecond
 
 	for range 10 {
-		sendPing(t, "cluster", 8080)
+		sendPing(t, "cluster", 8083)
 	}
 
 	if handler.getServerCount() != 1 {
@@ -30,7 +30,7 @@ func TestDiscovery(t *testing.T) {
 	}
 
 	for range 10 {
-		sendPing(t, "cluster", 8081)
+		sendPing(t, "cluster", 8084)
 	}
 
 	count := handler.getServerCount()
@@ -46,7 +46,7 @@ func TestDiscovery(t *testing.T) {
 		t.Errorf("both servers match ")
 	}
 
-	go sendInBackground(t, "cluster", 8081)
+	go sendInBackground(t, "cluster", 8084)
 
 	for len(handler.servers) != 1 {
 		time.Sleep(1 * time.Second)

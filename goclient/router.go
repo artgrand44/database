@@ -102,8 +102,8 @@ func initRouter() {
 		IdleConnTimeout:    30 * time.Second,
 		DisableCompression: true,
 	}
-	client = &http.Client{Timeout: 10 * time.Second, Transport: transport}
-	httpClient = &http.Client{Timeout: 10 * time.Second, Transport: unitTestTransport}
+	client = &http.Client{Timeout: 30 * time.Second, Transport: transport}
+	httpClient = &http.Client{Timeout: 30 * time.Second, Transport: unitTestTransport}
 
 }
 
@@ -117,6 +117,7 @@ func postWithClient(client *http.Client, uri string, user string, password strin
 	req, err := http.NewRequest("POST", uri, bytes.NewBuffer(body))
 
 	if err != nil {
+		fmt.Println("error creating post", err)
 		return nil, err
 	}
 
@@ -128,7 +129,13 @@ func postWithClient(client *http.Client, uri string, user string, password strin
 	resp, err := client.Do(req)
 
 	if err != nil {
-		return nil, errors.New(NETWORK_ERROR + err.Error())
+		fmt.Println("error from client.Do", err, " timeout = "+client.Timeout.String())
+
+		if strings.Contains(err.Error(), "Timeout") {
+			return nil, err
+		} else {
+			return nil, errors.New(NETWORK_ERROR + err.Error())
+		}
 	}
 
 	defer resp.Body.Close()
@@ -208,9 +215,9 @@ func (this *Router) processBatch(entries []*BatchEntry) {
 			entry.result = bytes
 			entry.err = nil
 		} else {
-			fmt.Println("got error in router")
 			entry.result = nil
 			entry.err = errors.New(readString(&buff))
+			fmt.Println("got error in router ", entry.err)
 		}
 
 		entry.waiter.Done()

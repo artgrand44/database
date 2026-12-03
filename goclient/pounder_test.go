@@ -3,8 +3,6 @@ package artdb
 import (
 	"fmt"
 	"math/rand"
-	"os"
-	"runtime/pprof"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -48,10 +46,6 @@ func TestMini(t *testing.T) {
 
 	client := CreateClient("defaultcluster", "admin", "admin", 1000, 30*time.Second)
 	context := createPounderContext(t, client, 10000, 10000, 20, 150+20)
-
-	f, _ := os.Create("cpu.prof")
-	pprof.StartCPUProfile(f)
-	defer pprof.StopCPUProfile()
 
 	context.startTest()
 }
@@ -254,28 +248,25 @@ func (this *PounderContext) stats() {
 	elapsed := time.Since(this.startTime)
 	millis := int32(elapsed.Milliseconds())
 
-	timePerRead := float64(millis) / float64(this.reads.Load())
-	transactions := this.reads.Load() + this.writes.Load() + this.deletes.Load()
-	tps := float64(transactions) / float64(millis) * 1000
+	if millis != 0 || this.reads.Load() != 0 {
+		timePerRead := float64(millis) / float64(this.reads.Load())
+		transactions := this.reads.Load() + this.writes.Load() + this.deletes.Load()
+		tps := float64(transactions) / float64(millis) * 1000
 
-	fmt.Printf("Per read %10.4f tps %d hits %d deletes %d puts %d reads %d completed %d\n",
-		timePerRead,
-		int32(tps),
-		getHitRatio(),
-		cacheDeletes.Load(),
-		totalPuts.Load(),
-		this.writes.Load(),
-		this.completions.Load())
+		fmt.Printf("Per read %10.4f tps %d hits %d deletes %d puts %d reads %d completed %d\n",
+			timePerRead,
+			int32(tps),
+			getHitRatio(),
+			cacheDeletes.Load(),
+			totalPuts.Load(),
+			this.writes.Load(),
+			this.completions.Load())
+	}
 }
 
 func (this *PounderContext) statsLoop() {
 	for this.goon.Load() {
-		elapsed := time.Since(this.startTime)
-
-		if elapsed.Seconds() > 20 {
-			this.stats()
-		}
-
+		this.stats()
 		time.Sleep(5 * time.Second)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -22,16 +23,22 @@ type DiscoveryHandler struct {
 	lock       *sync.RWMutex
 	servers    []string
 	timestamps map[string]int64
+	cluster    string
 	slot       int
+	id         int32
+	ttl        time.Duration
 }
 
 var handlers map[string]*DiscoveryHandler = make(map[string]*DiscoveryHandler)
 var handlersLock sync.Mutex
 var connection *net.UDPConn
 var stopping atomic.Bool
-var serverTTL = 2 * time.Minute
 var pollDelay = 2 * time.Second
 var checkDelay = 30 * time.Second
+var trace = false
+var nextId atomic.Int32
+
+const serverTTL = 2 * time.Minute
 
 func createDiscoveryHandler(cluster string) *DiscoveryHandler {
 	handlersLock.Lock()
@@ -39,7 +46,7 @@ func createDiscoveryHandler(cluster string) *DiscoveryHandler {
 	handler, found := handlers[cluster]
 
 	if !found {
-		handler = &DiscoveryHandler{lock: &sync.RWMutex{}, timestamps: make(map[string]int64)}
+		handler = &DiscoveryHandler{cluster: cluster, lock: &sync.RWMutex{}, timestamps: make(map[string]int64), id: nextId.Add(1), ttl: serverTTL}
 		handlers[cluster] = handler
 	}
 
@@ -47,6 +54,7 @@ func createDiscoveryHandler(cluster string) *DiscoveryHandler {
 
 	return handler
 }
+
 func (this *DiscoveryHandler) getServerCount() int {
 	this.lock.RLock()
 	defer this.lock.RUnlock()
@@ -59,7 +67,7 @@ func (this *DiscoveryHandler) GetServer() (string, bool) {
 	defer this.lock.RUnlock()
 
 	if len(this.servers) == 0 {
-		fmt.Printf("No servers for %v\n", this)
+		this.print("No drivers")
 		return "", false
 	}
 
@@ -83,12 +91,16 @@ func checkTimeouts() {
 
 			for uri, timeout := range handler.timestamps {
 				if timeout < now {
-					fmt.Println("deleting " + uri)
 					delete(handler.timestamps, uri)
 
 					idx := slices.Index(handler.servers, uri)
 					handler.servers = slices.Delete(handler.servers, idx, idx+1)
-					fmt.Println("timeout ", uri)
+
+					if trace && strings.Contains(uri, "8080") {
+						xxx := time.UnixMilli(timeout).Format("2006-01-02 15:04:05")
+						handler.print("Delete for " + uri + " timeout " + xxx)
+					}
+
 				}
 			}
 
@@ -102,7 +114,9 @@ func checkTimeouts() {
 func (this *DiscoveryHandler) deleteServer(uri string) {
 	this.lock.Lock()
 
-	fmt.Println("delete ", uri)
+	if trace && strings.Contains(uri, "8080") {
+		this.print("delete " + uri)
+	}
 
 	delete(this.timestamps, uri)
 
@@ -114,6 +128,10 @@ func (this *DiscoveryHandler) deleteServer(uri string) {
 
 	this.lock.Unlock()
 
+}
+
+func (this *DiscoveryHandler) print(caption string) {
+	fmt.Println(time.Now().Format("2006-01-02 15:04:05"), this.cluster+"-", this.id, " ", caption, " ")
 }
 func convertToURI(addr *net.UDPAddr, port int) string {
 	host := addr.IP.String()
@@ -145,8 +163,12 @@ func poll() {
 			handler, found := handlers[message.Cluster]
 
 			if !found {
-				handler = &DiscoveryHandler{lock: &sync.RWMutex{}, timestamps: make(map[string]int64)}
+				handler = &DiscoveryHandler{cluster: message.Cluster, lock: &sync.RWMutex{}, timestamps: make(map[string]int64), id: nextId.Add(1), ttl: serverTTL}
 				handlers[message.Cluster] = handler
+
+				if trace {
+					handler.print("create handler in poll " + handler.ttl.String())
+				}
 			}
 
 			handlersLock.Unlock()
@@ -158,7 +180,13 @@ func poll() {
 				handler.servers = append(handler.servers, uri)
 			}
 
-			handler.timestamps[uri] = time.Now().UnixMilli() + serverTTL.Milliseconds()
+			handler.timestamps[uri] = time.Now().UnixMilli() + handler.ttl.Milliseconds()
+
+			if trace && strings.Contains(uri, "8080") {
+				xxx := time.UnixMilli(handler.timestamps[uri]).Format("2006-01-02 15:04:05")
+				handler.print("Got ping for " + uri + " set timestamp to " + xxx + " TTL" + handler.ttl.String())
+			}
+
 			handler.lock.Unlock()
 		}
 

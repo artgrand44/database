@@ -75,11 +75,13 @@ func (this *Cache) cleanup() {
 
 		time.Sleep(10 * time.Second)
 	}
+
+	fmt.Println("****exit cleanup")
 }
 
 func (this *Cache) Close() error {
 	this.closed.Store(true)
-
+	fmt.Println("set closed")
 	return nil
 }
 
