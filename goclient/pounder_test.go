@@ -44,6 +44,8 @@ func TestMini(t *testing.T) {
 
 	batchContext.load()
 
+	batchClient.Close()
+
 	client := CreateClient("defaultcluster", "admin", "admin", 1000, 30*time.Second)
 	context := createPounderContext(t, client, 10000, 10000, 20, 150+20)
 
