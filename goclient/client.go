@@ -46,6 +46,8 @@ func CreateClient(cluster string, user string, password string, cacheSize int, c
 		routers[info] = router
 	}
 
+	router.references.Add(1)
+
 	if cacheSize == 0 {
 		return &Client{router: router}
 	}
@@ -78,6 +80,10 @@ func (this *Client) Close() error {
 	if this.cache != nil && this.cache.references.Add(-1) == 0 {
 		this.cache.Close()
 		delete(caches, this.clientInfo)
+	}
+
+	if this.router.references.Add(-1) == 0 {
+		delete(routers, this.clientInfo)
 	}
 
 	return nil

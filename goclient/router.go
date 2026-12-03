@@ -41,6 +41,7 @@ type Router struct {
 	batchStartTime time.Time
 	lock           sync.Mutex
 	client         *http.Client
+	references     atomic.Int32
 }
 
 var client *http.Client
