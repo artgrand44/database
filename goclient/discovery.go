@@ -28,10 +28,9 @@ type DiscoveryHandler struct {
 	id         int32
 	ttl        time.Duration
 	stopping   atomic.Bool
+	references atomic.Int32
 }
 
-var handlers map[string]*DiscoveryHandler = make(map[string]*DiscoveryHandler)
-var handlersLock sync.Mutex
 var pollDelay = 2 * time.Second
 var checkDelay = 30 * time.Second
 var trace = false
@@ -41,37 +40,29 @@ var stopDiscovery atomic.Bool
 const serverTTL = 2 * time.Minute
 
 func createDiscoveryHandler(cluster string) *DiscoveryHandler {
-	handlersLock.Lock()
 
-	handler, found := handlers[cluster]
+	handler := &DiscoveryHandler{cluster: cluster, lock: &sync.RWMutex{}, timestamps: make(map[string]int64), stopping: atomic.Bool{}, ttl: serverTTL, references: atomic.Int32{}}
 
-	if !found {
-		handler = &DiscoveryHandler{cluster: cluster, lock: &sync.RWMutex{}, timestamps: make(map[string]int64), stopping: atomic.Bool{}, ttl: serverTTL}
+	// Replace with your multicast or broadcast address
+	addr := "224.0.0.1:4445" // Example multicast group
 
-		// Replace with your multicast or broadcast address
-		addr := "224.0.0.1:4445" // Example multicast group
-
-		// Resolve the UDP address
-		udpAddr, err := net.ResolveUDPAddr("udp4", addr)
-		if err != nil {
-			panic(err)
-		}
-
-		// Listen on the group address and port
-		if conn, err := net.ListenUDP("udp4", udpAddr); err != nil {
-			panic(err)
-		} else {
-			handler.connection = conn
-		}
-
-		handler.id = nextId.Add(1)
-
-		go handler.poll()
-		go handler.checkTimeouts()
-
+	// Resolve the UDP address
+	udpAddr, err := net.ResolveUDPAddr("udp4", addr)
+	if err != nil {
+		panic(err)
 	}
 
-	handlersLock.Unlock()
+	// Listen on the group address and port
+	if conn, err := net.ListenUDP("udp4", udpAddr); err != nil {
+		panic(err)
+	} else {
+		handler.connection = conn
+	}
+
+	handler.id = nextId.Add(1)
+
+	go handler.poll()
+	go handler.checkTimeouts()
 
 	return handler
 }

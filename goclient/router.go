@@ -37,6 +37,7 @@ type Router struct {
 	discoveryHandler *DiscoveryHandler
 	user             string
 	password         string
+	cluster          string
 	currentBatch     []*BatchEntry
 	batchStartTime   time.Time
 	lock             sync.Mutex
@@ -46,8 +47,13 @@ type Router struct {
 
 var client *http.Client
 var httpClient *http.Client
+var handlers map[string]*DiscoveryHandler = map[string]*DiscoveryHandler{}
+var handlerLock sync.Mutex
 
 func createRouter(cluster string, user string, password string) *Router {
+	handlerLock.Lock()
+	defer handlerLock.Unlock()
+
 	var myclient *http.Client
 
 	if cluster == "router" {
@@ -56,8 +62,16 @@ func createRouter(cluster string, user string, password string) *Router {
 		myclient = client
 	}
 
-	handler := createDiscoveryHandler(cluster)
-	success := false
+	handler, success := handlers[cluster]
+
+	if !success {
+		handler = createDiscoveryHandler(cluster)
+		handlers[cluster] = handler
+	}
+
+	handler.references.Add(1)
+
+	success = false
 
 	for range 20 {
 		if handler.getServerCount() == 0 {
@@ -72,7 +86,7 @@ func createRouter(cluster string, user string, password string) *Router {
 		fmt.Println("No servers in create ", handler.getServerCount())
 	}
 
-	return &Router{client: myclient, discoveryHandler: handler, user: user, password: password}
+	return &Router{cluster: cluster, client: myclient, discoveryHandler: handler, user: user, password: password}
 }
 
 func (this *Router) batch(path string, body []byte) ([]byte, error) {
@@ -103,6 +117,19 @@ func (this *Router) batch(path string, body []byte) ([]byte, error) {
 	entry.waiter.Wait()
 	return entry.result, entry.err
 
+}
+
+func (this *Router) Closer() error {
+	handlerLock.Lock()
+	defer handlerLock.Unlock()
+
+	if this.discoveryHandler.references.Add(-1) == 0 {
+		this.discoveryHandler.Close()
+		delete(handlers, this.cluster)
+		fmt.Println("close discovery")
+	}
+
+	return nil
 }
 
 func initRouter() {

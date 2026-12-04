@@ -48,21 +48,23 @@ func CreateClient(cluster string, user string, password string, cacheSize int, c
 
 	router.references.Add(1)
 
-	if cacheSize == 0 {
-		return &Client{router: router}
+	client := &Client{router: router, clientInfo: info}
+
+	if cacheSize != 0 {
+		cache, success := caches[info]
+
+		if !success {
+			cache = newCache(DEFAULT_SEGMENT_COUNT, cacheSize, cacheTTL)
+			caches[info] = cache
+		}
+
+		cache.references.Add(1)
+		client.cache = cache
 	}
 
-	cache, success := caches[info]
-
-	if !success {
-		cache = newCache(DEFAULT_SEGMENT_COUNT, cacheSize, cacheTTL)
-		caches[info] = cache
-	}
-
-	cache.references.Add(1)
-
-	return &Client{router: router, cache: cache, clientInfo: info}
+	return client
 }
+
 func checkParameters(args []any) bool {
 	for _, arg := range args {
 		if !isSerializable(arg) {
@@ -83,6 +85,7 @@ func (this *Client) Close() error {
 	}
 
 	if this.router.references.Add(-1) == 0 {
+		this.router.Closer()
 		delete(routers, this.clientInfo)
 	}
 
