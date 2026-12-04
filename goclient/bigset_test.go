@@ -8,7 +8,7 @@ import (
 )
 
 func TestBigSet(t *testing.T) {
-	fmt.Println("Start TesstBigSet")
+	fmt.Println("Start TestBigSet")
 
 	handler := createDiscoveryHandler("defaultcluster")
 
@@ -26,10 +26,11 @@ func TestBigSet(t *testing.T) {
 	query := "select * from bigset where count < 5000 order by count"
 
 	if _, err := client.Execute(drop); err != nil {
-		t.Errorf("drop failed %x", err)
+		t.Errorf("drop failed %xs", err.Error())
 		return
 	}
 
+	fmt.Println("after create")
 	if _, err := client.Execute(create); err != nil {
 		t.Errorf("create %x", err)
 		return
@@ -39,6 +40,7 @@ func TestBigSet(t *testing.T) {
 		return
 	}
 
+	fmt.Println("before inserts")
 	for idx := range 2000 {
 		if _, err := client.Execute(insert, idx, "last"+strconv.Itoa(idx), idx); err != nil {
 			t.Errorf("inert failed %x", err)
@@ -46,6 +48,7 @@ func TestBigSet(t *testing.T) {
 		}
 	}
 
+	fmt.Println("after inserts")
 	set, err := client.ExecuteQuery(query)
 
 	if err != nil {
@@ -70,4 +73,5 @@ func TestBigSet(t *testing.T) {
 		count++
 	}
 
+	fmt.Println("End TestBigSet")
 }

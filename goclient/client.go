@@ -3,7 +3,6 @@ package artdb
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -61,21 +60,6 @@ func CreateClient(cluster string, user string, password string, cacheSize int, c
 	}
 
 	cache.references.Add(1)
-
-	success = false
-
-	for range 20 {
-		if router.discoveryHandler.getServerCount() == 0 {
-			time.Sleep(1 * time.Second)
-		} else {
-			success = true
-			break
-		}
-	}
-
-	if !success {
-		fmt.Println("No servers in create ", router.discoveryHandler.getServerCount())
-	}
 
 	return &Client{router: router, cache: cache, clientInfo: info}
 }

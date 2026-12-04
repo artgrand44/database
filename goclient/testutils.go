@@ -2,8 +2,8 @@ package artdb
 
 import (
 	"encoding/json"
-	"fmt"
 	"net"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -50,12 +50,9 @@ func sendPing(t *testing.T, cluster string, port int) {
 	}
 }
 
-func sendInBackground(t *testing.T, cluster string, port int) {
-	for !stopServer {
+func sendInBackground(t *testing.T, cluster string, port int, stopFlag *atomic.Bool) {
+	for !stopFlag.Load() {
 		sendPing(t, cluster, port)
 		time.Sleep(2 * time.Second)
 	}
-
-	fmt.Println("End send loop")
-
 }

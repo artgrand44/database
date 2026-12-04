@@ -3,6 +3,7 @@ package artdb
 import (
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -12,10 +13,13 @@ func TestClient(t *testing.T) {
 	initAll()
 	go startServer()
 
-	go sendServerPings(t)
+	stopFlag := &atomic.Bool{}
+
+	go sendServerPings(t, stopFlag)
 	time.Sleep(10 * time.Second)
 
 	doWork(t, CreateBatchClient("router", "admin", "admin"))
+	stopFlag.Store(true)
 
 }
 
@@ -24,7 +28,9 @@ func TestBatchClient(t *testing.T) {
 	initAll()
 	go startServer()
 
-	go sendServerPings(t)
+	stopFlag := &atomic.Bool{}
+
+	go sendServerPings(t, stopFlag)
 	time.Sleep(10 * time.Second)
 
 	client := CreateClient("router", "admin", "admin", 0, 12*time.Hour)
@@ -40,6 +46,7 @@ func TestBatchClient(t *testing.T) {
 	}
 
 	comp.Wait()
+	stopFlag.Store(true)
 	fmt.Println("batch test complete")
 
 }

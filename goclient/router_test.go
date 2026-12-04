@@ -2,6 +2,7 @@ package artdb
 
 import (
 	"fmt"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -15,7 +16,9 @@ func TestRouter(t *testing.T) {
 	router := createRouter("router", "admin", "admin")
 	cargs := ClientArgs{sql: "select a from b", shard: "", parameters: make([]any, 0)}
 
-	go sendServerPings(t)
+	stopFlag := atomic.Bool{}
+
+	go sendServerPings(t, &stopFlag)
 	time.Sleep(10 * time.Second)
 
 	result, err := router.post("/execute", cargs.save())
@@ -29,11 +32,12 @@ func TestRouter(t *testing.T) {
 	}
 
 	fmt.Println("Router test success")
-	stopDiscovery()
+	stopFlag.Store(true)
+	router.discoveryHandler.Close()
 }
 
-func sendServerPings(t *testing.T) {
+func sendServerPings(t *testing.T, stopFlag *atomic.Bool) {
 	for range 1000 {
-		sendInBackground(t, "router", 8082)
+		sendInBackground(t, "router", 8082, stopFlag)
 	}
 }

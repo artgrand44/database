@@ -55,7 +55,24 @@ func createRouter(cluster string, user string, password string) *Router {
 	} else {
 		myclient = client
 	}
-	return &Router{client: myclient, discoveryHandler: createDiscoveryHandler(cluster), user: user, password: password}
+
+	handler := createDiscoveryHandler(cluster)
+	success := false
+
+	for range 20 {
+		if handler.getServerCount() == 0 {
+			time.Sleep(1 * time.Second)
+		} else {
+			success = true
+			break
+		}
+	}
+
+	if !success {
+		fmt.Println("No servers in create ", handler.getServerCount())
+	}
+
+	return &Router{client: myclient, discoveryHandler: handler, user: user, password: password}
 }
 
 func (this *Router) batch(path string, body []byte) ([]byte, error) {
