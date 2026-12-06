@@ -28,6 +28,28 @@ target/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/
+common/src/main/resources/Certificates.p12
+common/src/main/resources/Client.pem
+common/src/main/resources/art.pem
+common/src/main/resources/art1.pem
+common/src/main/resources/my.csr
+common/src/main/resources/my.key
+goclient/cpu.prof
+localstorage.yaml
+server/dbroot/
+server/dbtemp/
+server/dependency-reduced-pom.xml
+server/maven/
+server/serverlogs/
+server/src/main/.DS_Store
+tester/.DS_Store
+tester/dependency-reduced-pom.xml
+tester/maven/
+tester/serverlogs/
+tester/src/main/.DS_Store
+utility/.DS_Store
+utility/dbroot/
+utility/dependency-reduced-pom.xml
 
 ### VS Code ###
 .vscode/
