@@ -41,9 +41,9 @@ func (this *DocumentSet) Columns() iter.Seq[string] {
 }
 func (this *DocumentSet) Documents() iter.Seq[*Document] {
 	return func(yield func(*Document) bool) {
-		xiter := this.iterator()
+		xiter := this.Iterator()
 
-		for doc := xiter.next(); doc != nil; doc = xiter.next() {
+		for doc := xiter.Next(); doc != nil; doc = xiter.Next() {
 			if !yield(doc) {
 				return
 			}
@@ -55,11 +55,11 @@ func (this *DocumentSet) isPaged() bool {
 	return this.paged
 }
 
-func (this *DocumentSet) iterator() *DocIterator {
+func (this *DocumentSet) Iterator() *DocIterator {
 	return &DocIterator{currentIndex: -1, set: this}
 }
 
-func (this *DocIterator) next() *Document {
+func (this *DocIterator) Next() *Document {
 	if this.currentIndex+this.listOffet == this.set.size-1 {
 		return nil
 	}

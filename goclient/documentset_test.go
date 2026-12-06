@@ -21,11 +21,11 @@ func TestIterator(t *testing.T) {
 		t.Errorf("wrong size for range")
 	}
 	count = 0
-	xiter := set.iterator()
+	xiter := set.Iterator()
 
 	count = 0
 
-	for xiter.next() != nil {
+	for xiter.Next() != nil {
 		count++
 	}
 

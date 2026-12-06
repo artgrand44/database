@@ -70,7 +70,7 @@ func (this DBStatement) Query(args []driver.Value) (driver.Rows, error) {
 	if err != nil {
 		return nil, err
 	} else {
-		return &DBRows{documentSet: docs, iter: docs.iterator()}, nil
+		return &DBRows{documentSet: docs, iter: docs.Iterator()}, nil
 	}
 }
 func (this DBDriver) Open(name string) (driver.Conn, error) {
@@ -152,7 +152,7 @@ func (this *DBRows) Next(dest []driver.Value) error {
 		return errors.New("The destionation list is too long")
 	}
 
-	doc1 := this.iter.next()
+	doc1 := this.iter.Next()
 
 	if doc1 != nil {
 		for idx, name := range this.Columns() {

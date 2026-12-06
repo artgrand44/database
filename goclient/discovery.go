@@ -31,7 +31,7 @@ type DiscoveryHandler struct {
 	references atomic.Int32
 }
 
-var pollDelay = 2 * time.Second
+var pollDelay = 500 * time.Millisecond
 var checkDelay = 30 * time.Second
 var trace = false
 var nextId atomic.Int32

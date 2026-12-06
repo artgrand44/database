@@ -218,10 +218,10 @@ func TestDocumentSet(t *testing.T) {
 
 	slot := 0
 
-	xiter := set.iterator()
+	xiter := set.Iterator()
 	var doc *Document
 
-	for doc = xiter.next(); doc != nil; doc = xiter.next() {
+	for doc = xiter.Next(); doc != nil; doc = xiter.Next() {
 		field := doc.GetField("index")
 
 		num, ok := field.(int)

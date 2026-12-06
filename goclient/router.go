@@ -261,7 +261,6 @@ func (this *Router) processBatch(entries []*BatchEntry) {
 		} else {
 			entry.result = nil
 			entry.err = errors.New(readString(&buff))
-			fmt.Println("got error in router ", entry.err)
 		}
 
 		entry.waiter.Done()

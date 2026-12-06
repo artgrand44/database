@@ -57,7 +57,7 @@ func TestIntegration(t *testing.T) {
 		t.Errorf("wrong doc count")
 	}
 
-	doc := set.iterator().next()
+	doc := set.Iterator().Next()
 
 	if doc == nil {
 		t.Errorf("Empty document set")
@@ -85,7 +85,7 @@ func TestIntegration(t *testing.T) {
 		t.Errorf("wrong doc count after update")
 	}
 
-	doc = set.iterator().next()
+	doc = set.Iterator().Next()
 
 	if doc.GetField("count") != int64(2) {
 		t.Errorf("wrong count field after update")

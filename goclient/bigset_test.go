@@ -60,9 +60,9 @@ func TestBigSet(t *testing.T) {
 	}
 
 	count := 0
-	iter := set.iterator()
+	iter := set.Iterator()
 
-	for doc := iter.next(); doc != nil; doc = iter.next() {
+	for doc := iter.Next(); doc != nil; doc = iter.Next() {
 		field := doc.GetField("count")
 
 		if field != int64(count) {

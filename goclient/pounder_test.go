@@ -71,7 +71,7 @@ func createPounderContext(t *testing.T, client *Client, items, loops, updaters, 
 func (this *PounderContext) delete(idx int32) {
 	delete := "delete from pounder where ID = ?"
 
-	if _, err := this.client.Execute(delete, getId(idx)); err != nil {
+	if _, err := this.client.Execute(delete, getIdValue(idx)); err != nil {
 		this.t.Errorf("create failed %x", err)
 	}
 }
@@ -83,8 +83,8 @@ func (this *PounderContext) doSelects(index int) {
 
 	for loop := 0; loop < this.loops && this.goon.Load(); loop++ {
 		idx := this.getRandom()
-		name := getName(idx)
-		id := getId(idx)
+		name := getNameValue(idx)
+		id := getIdValue(idx)
 
 		ids, err := this.client.ExecuteQuery(idQuery, id)
 
@@ -110,7 +110,7 @@ func (this *PounderContext) doSelects(index int) {
 			return
 		}
 
-		doc := ids.iterator().next()
+		doc := ids.Iterator().Next()
 
 		if doc == nil || doc.GetField("ID") != int64(id) {
 			this.t.Errorf("wrong id %d", id)
@@ -122,7 +122,7 @@ func (this *PounderContext) doSelects(index int) {
 			return
 		}
 
-		doc = ids.iterator().next()
+		doc = ids.Iterator().Next()
 
 		if doc.GetField("FirstName") != name {
 			this.t.Errorf("wrong name")
@@ -152,11 +152,11 @@ func (this *PounderContext) doUpdates() {
 	}
 }
 
-func getId(idx int32) int32 {
+func getIdValue(idx int32) int32 {
 	return idx
 }
 
-func getName(idx int32) string {
+func getNameValue(idx int32) string {
 	return "Name" + strconv.Itoa(int(idx))
 }
 
@@ -174,7 +174,7 @@ func (this *PounderContext) getRandom() int32 {
 func (this *PounderContext) insert(idx int32) {
 	insert := "insert into pounder (ID, FirstName, LastName, Age) values (?, ?, 'grand', '1')"
 
-	if _, err := this.client.Execute(insert, getId(idx), getName(idx)); err != nil {
+	if _, err := this.client.Execute(insert, getIdValue(idx), getNameValue(idx)); err != nil {
 		this.t.Errorf("create failed %x", err)
 	}
 }
