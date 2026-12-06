@@ -185,6 +185,7 @@ func postWithClient(client *http.Client, uri string, user string, password strin
 	defer resp.Body.Close()
 
 	if resp.StatusCode == 418 {
+		fmt.Println("warninh is ", resp.Header.Get("Warning"))
 		return nil, errors.New(resp.Header.Get("Warning"))
 	}
 
@@ -226,7 +227,6 @@ func (this *Router) post(template string, body []byte) ([]byte, error) {
 			return resp, err
 		}
 	}
-
 }
 
 func (this *Router) processBatch(entries []*BatchEntry) {

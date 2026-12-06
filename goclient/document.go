@@ -23,7 +23,7 @@ func (this *Document) GetField(name string) any {
 	return this.entries[name]
 }
 
-func (this *Document) SetField(name string, value any) {
+func (this *Document) setField(name string, value any) {
 	this.entries[name] = value
 }
 

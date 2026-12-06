@@ -15,8 +15,8 @@ func buildDocumentSet() *DocumentSet {
 
 	for range 5 {
 		doc := createDocument(false)
-		doc.SetField("value", "hi")
-		set.AddDocument(&doc)
+		doc.setField("value", "hi")
+		set.addDocument(&doc)
 	}
 
 	return &set

@@ -30,12 +30,6 @@ type PounderContext struct {
 func TestMini(t *testing.T) {
 	fmt.Println("Start TestMini")
 
-	handler := createDiscoveryHandler("defaultcluster")
-
-	for handler.getServerCount() == 0 {
-		time.Sleep(1 * time.Second)
-	}
-
 	batchClient := CreateBatchClient("defaultcluster", "admin", "admin")
 	fmt.Println("after getting batch client")
 	batchContext := createPounderContext(t, batchClient, 10000, 1000, 20, 150+20)
@@ -99,7 +93,7 @@ func (this *PounderContext) doSelects(index int) {
 		names, err := this.client.ExecuteQuery(nameQuery, name)
 
 		if err != nil {
-			this.t.Errorf("name query failed %x", err)
+			this.t.Errorf("name query failed %s", err.Error())
 			return
 		}
 

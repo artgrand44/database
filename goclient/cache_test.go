@@ -10,8 +10,8 @@ func add(t *testing.T, cache *Cache, idx int) {
 	doc := createDocument(false)
 	set := DocumentSet{}
 
-	doc.SetField("value", idx)
-	set.AddDocument(&doc)
+	doc.setField("value", idx)
+	set.addDocument(&doc)
 
 	sql := "select doc where "
 	args := []any{idx}
@@ -39,8 +39,8 @@ func update(t *testing.T, cache *Cache, idx int) {
 	doc := createDocument(false)
 	set := DocumentSet{}
 
-	doc.SetField("newvalue", idx+1000)
-	set.AddDocument(&doc)
+	doc.setField("newvalue", idx+1000)
+	set.addDocument(&doc)
 
 	sql := "select doc where "
 	args := []any{idx}

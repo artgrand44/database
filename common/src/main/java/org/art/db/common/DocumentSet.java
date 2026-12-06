@@ -37,11 +37,16 @@ public class DocumentSet implements Iterable<Document>, Closeable {
 	private int size;
 	private boolean isRemote = false;
 	private URI serverURI;
+	private boolean readOnly;
 	private static final RestClient restClient = new RestClient();
 	
 	private static final int MAX_MEMORY = 1000;
 	
 	public void add(Document doc)  {
+		if (this.readOnly) {
+			throw new IllegalStateException("The document set is read only");
+		}
+		
 		try {
 			if (this.outputStream == null) {
 				this.list.add(doc);
@@ -130,6 +135,10 @@ public class DocumentSet implements Iterable<Document>, Closeable {
 		
 	
 	public void sort(File tempDir, Comparator<Document> comparator) throws DBRuntimeException {
+		if (this.readOnly) {
+			throw new IllegalStateException("The document set is read only");
+		}
+		
 		if (this.file == null) {
 			Collections.sort(this.list, comparator);
 		} else {
@@ -164,6 +173,10 @@ public class DocumentSet implements Iterable<Document>, Closeable {
 		return Objects.equals(list, other.list);
 	}
 
+	public void readOnly() {
+		this.readOnly = true;
+	}
+	
 	public void serialize(TypedOutputStream stream) throws IOException {
 		stream.writeInt(this.columns.size());
 		

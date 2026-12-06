@@ -24,7 +24,7 @@ type DocIterator struct {
 
 const MAX_MEMORY = int(1000)
 
-func (this *DocumentSet) AddDocument(doc *Document) {
+func (this *DocumentSet) addDocument(doc *Document) {
 	this.list = append(this.list, doc)
 	this.size++
 }

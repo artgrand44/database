@@ -203,8 +203,8 @@ func TestDocumentSet(t *testing.T) {
 	for idx := range 10 {
 		doc := createDocument(false)
 
-		doc.SetField("index", idx)
-		set.AddDocument(&doc)
+		doc.setField("index", idx)
+		set.addDocument(&doc)
 	}
 
 	bytes := writeObject(set)

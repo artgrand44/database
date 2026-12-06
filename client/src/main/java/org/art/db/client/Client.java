@@ -215,7 +215,7 @@ public class Client implements Closeable {
 		
 			byte[] result = this.doBatch("/db/executeQuery", Collections.emptyMap(), body);
 		
-			try (TypedInputStream istream = new TypedInputStream(result)) {
+			try (TypedInputStream istream = new ClientInputStream(result)) {
 				set =  (DocumentSet)istream.readObject();
 				
 				if (select && this.cache != null) {
