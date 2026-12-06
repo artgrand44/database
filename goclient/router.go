@@ -205,6 +205,7 @@ func postWithClient(client *http.Client, uri string, user string, password strin
 		var buf bytes.Buffer
 
 		if _, err = io.Copy(&buf, resp.Body); err != nil {
+			fmt.Println("error from copy ", err.Error())
 			return nil, err
 		}
 		return buf.Bytes(), nil
@@ -244,7 +245,12 @@ func (this *Router) processBatch(entries []*BatchEntry) {
 	response, err := this.post("/db/batch", buff.Bytes())
 
 	if err != nil {
-		fmt.Println(err)
+		for _, entry := range entries {
+			entry.result = nil
+			entry.err = errors.New("There was an error contacting the server")
+		}
+
+		return
 	}
 
 	responseBuffer := bytes.NewBuffer(response)
@@ -261,6 +267,7 @@ func (this *Router) processBatch(entries []*BatchEntry) {
 		} else {
 			entry.result = nil
 			entry.err = errors.New(readString(&buff))
+			fmt.Println("error from batch ", entry.err)
 		}
 
 		entry.waiter.Done()

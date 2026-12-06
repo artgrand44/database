@@ -4,6 +4,7 @@ import (
 	"artdb"
 	"fmt"
 	"math/rand"
+	"os"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -27,7 +28,7 @@ type RunContext struct {
 }
 
 func main() {
-	fmt.Println("Start TestMini")
+	fmt.Println("Runner")
 
 	batchClient := artdb.CreateBatchClient("defaultcluster", "admin", "admin")
 	fmt.Println("after getting batch client")
@@ -65,7 +66,8 @@ func (this *RunContext) delete(idx int32) {
 	delete := "delete from pounder where ID = ?"
 
 	if _, err := this.client.Execute(delete, getId(idx)); err != nil {
-		fmt.Println("create failed ", err.Error())
+		fmt.Println("delete failed ", err.Error())
+		os.Exit(1)
 	}
 }
 
@@ -83,12 +85,12 @@ func (this *RunContext) doSelects(index int) {
 
 		if err != nil {
 			fmt.Println("id query failed ", err.Error())
-			return
+			os.Exit(1)
 		}
 
 		if ids == nil {
 			fmt.Println("No ids")
-			return
+			os.Exit(1)
 		}
 		names, err := this.client.ExecuteQuery(nameQuery, name)
 
@@ -99,7 +101,7 @@ func (this *RunContext) doSelects(index int) {
 
 		if err != nil {
 			fmt.Println("name query failed ", err.Error())
-			return
+			os.Exit(1)
 		}
 
 		this.reads.Add(2)
@@ -108,20 +110,20 @@ func (this *RunContext) doSelects(index int) {
 
 		if doc == nil || doc.GetField("ID") != int64(id) {
 			fmt.Println("wrong id ")
-			return
+			os.Exit(1)
 		}
 
 		doc = ids.Iterator().Next()
 
 		if doc.GetField("FirstName") != name {
 			fmt.Println("wrong name")
-			return
+			os.Exit(1)
 		}
 
 		if loop%10 == 0 {
 			if _, err := this.client.Execute(update, index); err != nil {
 				fmt.Println("bad update in doSearch")
-				return
+				os.Exit(1)
 			}
 			this.writes.Add(1)
 		}
@@ -164,7 +166,8 @@ func (this *RunContext) insert(idx int32) {
 	insert := "insert into pounder (ID, FirstName, LastName, Age) values (?, ?, 'grand', '1')"
 
 	if _, err := this.client.Execute(insert, getId(idx), getName(idx)); err != nil {
-		fmt.Println("create failed ", err.Error())
+		fmt.Println("insert failed ", err.Error())
+		os.Exit(1)
 	}
 }
 
@@ -175,14 +178,18 @@ func (this *RunContext) load() {
 
 	if _, err := this.client.Execute(drop); err != nil {
 		fmt.Println("drop failed ", err)
+		os.Exit(1)
 	}
 
 	if _, err := this.client.Execute(create); err != nil {
+		fmt.Println("err is ", err.Error())
 		fmt.Println("create failed ", err.Error())
+		os.Exit(1)
 	}
 
 	if _, err := this.client.Execute(createIndex); err != nil {
-		fmt.Println("create failed ", err.Error())
+		fmt.Println("create index failed ", err.Error())
+		os.Exit(1)
 	}
 
 	for idx := 0; idx < this.items; idx++ {
@@ -190,6 +197,7 @@ func (this *RunContext) load() {
 
 		if idx%1000 == 0 {
 			fmt.Println("Inserted ", idx)
+			os.Exit(1)
 		}
 	}
 }

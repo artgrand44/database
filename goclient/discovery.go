@@ -135,7 +135,6 @@ func (this *DiscoveryHandler) GetServer() (string, bool) {
 	defer this.lock.RUnlock()
 
 	if len(this.servers) == 0 {
-		this.print("No drivers")
 		return "", false
 	}
 
