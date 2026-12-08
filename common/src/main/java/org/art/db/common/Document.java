@@ -16,7 +16,7 @@ public class Document implements Iterable<Map.Entry<String, Object>>{
 	
 	private final Map<String, Object> map = new HashMap<>();
 	private Key key;
-	private boolean readOnly;
+	private boolean frozen;
 	private final boolean zombie;
 	
 	public final static Document ZOMBIE = new Document(true);
@@ -97,6 +97,10 @@ public class Document implements Iterable<Map.Entry<String, Object>>{
 		return this.map.entrySet().iterator();
 	}
 	
+	public void freeze() {
+		this.frozen = true;
+	}
+	
 	public Object get(String name) {
 		int dot = name.indexOf('.');
 		
@@ -132,7 +136,7 @@ public class Document implements Iterable<Map.Entry<String, Object>>{
 	}
 	
 	public void put(String name, Object value) {
-		if (this.readOnly) {
+		if (this.frozen) {
 			throw new IllegalStateException("The document is read only");
 		}
 		
@@ -162,9 +166,6 @@ public class Document implements Iterable<Map.Entry<String, Object>>{
 		return key;
 	}
 
-	public void readOnly() {
-		this.readOnly = true;
-	}
 	
 	public void setKey(Key key) {
 		this.key = key;

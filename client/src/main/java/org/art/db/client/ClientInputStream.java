@@ -16,9 +16,9 @@ public class ClientInputStream extends TypedInputStream{
 		Object obj = super.readObject();
 		
 		if (obj instanceof Document doc) {
-			doc.readOnly();
+			doc.freeze();
 		} else if (obj instanceof DocumentSet set) {
-			set.readOnly();
+			set.freeze();
 		}
 		
 		return obj;

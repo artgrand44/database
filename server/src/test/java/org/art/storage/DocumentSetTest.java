@@ -52,8 +52,6 @@ public class DocumentSetTest extends BaseSQLTest {
 			
 			Assertions.assertThat(count == 2000).isTrue();
 			
-			set.freeze();
-			
 			count = 0;
 			for (@SuppressWarnings("unused") Document doc : set) {
 				count++;

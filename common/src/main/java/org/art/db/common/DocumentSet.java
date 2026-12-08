@@ -37,14 +37,14 @@ public class DocumentSet implements Iterable<Document>, Closeable {
 	private int size;
 	private boolean isRemote = false;
 	private URI serverURI;
-	private boolean readOnly;
+	private boolean frozen;
 	private static final RestClient restClient = new RestClient();
 	
 	private static final int MAX_MEMORY = 1000;
 	
 	public void add(Document doc)  {
-		if (this.readOnly) {
-			throw new IllegalStateException("The document set is read only");
+		if (this.frozen) {
+			throw new IllegalStateException("The doØΩcument set is read only");
 		}
 		
 		try {
@@ -98,13 +98,11 @@ public class DocumentSet implements Iterable<Document>, Closeable {
 			return stream.toByteArray();
 		}
 	}
-	
-	public void freeze() throws IOException {
-		if (this.outputStream != null) {
-			this.outputStream.close();
-			this.outputStream = null;
-		}
+		
+	public void freeze() {
+		this.frozen = true;
 	}
+	
 	
 	public List<String> getColumns() {
 		return this.columns;
@@ -135,7 +133,7 @@ public class DocumentSet implements Iterable<Document>, Closeable {
 		
 	
 	public void sort(File tempDir, Comparator<Document> comparator) throws DBRuntimeException {
-		if (this.readOnly) {
+		if (this.frozen) {
 			throw new IllegalStateException("The document set is read only");
 		}
 		
@@ -173,9 +171,6 @@ public class DocumentSet implements Iterable<Document>, Closeable {
 		return Objects.equals(list, other.list);
 	}
 
-	public void readOnly() {
-		this.readOnly = true;
-	}
 	
 	public void serialize(TypedOutputStream stream) throws IOException {
 		stream.writeInt(this.columns.size());
@@ -250,7 +245,10 @@ public class DocumentSet implements Iterable<Document>, Closeable {
 	
 	@Override
 	public void close() throws IOException {
-		this.freeze();
+		if (this.outputStream != null) {
+			this.outputStream.close();
+			this.outputStream = null;
+		}
 		
 		if (this.file != null) {
 			FileBasedIterator.cache.invalidate(this.file);
