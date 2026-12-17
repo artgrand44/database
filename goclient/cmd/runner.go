@@ -14,7 +14,6 @@ import (
 type RunContext struct {
 	reads        atomic.Int32
 	writes       atomic.Int32
-	deletes      atomic.Int32
 	deleteNextId atomic.Int32
 	completions  atomic.Int32
 	starts       *sync.WaitGroup
@@ -197,7 +196,6 @@ func (this *RunContext) load() {
 
 		if idx%1000 == 0 {
 			fmt.Println("Inserted ", idx)
-			os.Exit(1)
 		}
 	}
 }

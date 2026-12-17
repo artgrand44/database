@@ -28,7 +28,6 @@ type BatchEntry struct {
 	body   []byte
 	result []byte
 	err    error
-	done   bool
 	waiter *sync.WaitGroup
 	start  time.Time
 }
@@ -39,7 +38,6 @@ type Router struct {
 	password         string
 	cluster          string
 	currentBatch     []*BatchEntry
-	batchStartTime   time.Time
 	lock             sync.Mutex
 	client           *http.Client
 	references       atomic.Int32
