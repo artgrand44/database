@@ -58,7 +58,7 @@ public class LightWeightCache<TKey, TValue> implements Closeable {
 	
 	public TValue get(TKey key) {
 		Segment segment = this.getSegment(key);
-		Entry entry = segment.get(key);
+		CacheEntry entry = segment.get(key);
 		
 		if (entry != null && entry.timestamp + timeout < System.currentTimeMillis()) {
 			segment.remove(key);
@@ -71,7 +71,7 @@ public class LightWeightCache<TKey, TValue> implements Closeable {
 	public void put(TKey key, TValue value) {
 		Segment segment = this.getSegment(key);
 		
-		segment.put(key, new Entry(value, System.currentTimeMillis()));
+		segment.put(key, new CacheEntry(value, System.currentTimeMillis()));
 	}
 	
 	public void remove(TKey key) {
@@ -80,17 +80,17 @@ public class LightWeightCache<TKey, TValue> implements Closeable {
 		segment.remove(key);
 	}
 	
-	class Entry {
+	class CacheEntry {
 		private TValue value;
 		private long timestamp;
 		
-		Entry(TValue value, long timestamp) {
+		CacheEntry(TValue value, long timestamp) {
 			this.value = value;
 			this.timestamp = timestamp;
 		}
 	}
 	
-	class Segment extends LinkedHashMap<TKey, Entry> {
+	class Segment extends LinkedHashMap<TKey, CacheEntry> {
 		private final int max;
 		private final long timeout;
 		private final AtomicBoolean lock = new AtomicBoolean();
@@ -112,8 +112,8 @@ public class LightWeightCache<TKey, TValue> implements Closeable {
 		}
 		
 		@Override
-		public Entry get(Object key) {
-			Entry entry;
+		public CacheEntry get(Object key) {
+			CacheEntry entry;
 			
 			this.lock();
 			entry = super.get(key);
@@ -127,7 +127,7 @@ public class LightWeightCache<TKey, TValue> implements Closeable {
 			 
 			 this.lock();
 			 
-			 for (Map.Entry<TKey, Entry> entry : this.entrySet()) {
+			 for (Map.Entry<TKey, CacheEntry> entry : this.entrySet()) {
 				 if (entry.getValue().timestamp + timeout >= System.currentTimeMillis()) {
 					 result.put(entry.getKey(), entry.getValue().value);
 				 }
@@ -149,8 +149,8 @@ public class LightWeightCache<TKey, TValue> implements Closeable {
 		}
 		
 		@Override
-		public  Entry put(TKey key, Entry entry) {
-			 Entry old;
+		public  CacheEntry put(TKey key, CacheEntry entry) {
+			CacheEntry old;
 			
 			this.lock();
 			old = super.put(key, entry);
@@ -160,8 +160,8 @@ public class LightWeightCache<TKey, TValue> implements Closeable {
 		}
 		
 		@Override
-		public Entry remove(Object key) {
-			Entry entry;
+		public CacheEntry remove(Object key) {
+			CacheEntry entry;
 			
 			this.lock();
 			entry = super.remove(key);
@@ -171,7 +171,7 @@ public class LightWeightCache<TKey, TValue> implements Closeable {
 		}
 		
 		@Override
-		protected boolean removeEldestEntry(Map.Entry<TKey, Entry> eldest) { 
+		protected boolean removeEldestEntry(Map.Entry<TKey, CacheEntry> eldest) { 
 			return this.size() > this.max || eldest.getValue().timestamp + this.timeout < System.currentTimeMillis();
 		}
 		

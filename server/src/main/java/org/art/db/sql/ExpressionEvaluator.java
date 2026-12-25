@@ -206,21 +206,24 @@ public class ExpressionEvaluator implements ExpressionVisitor {
 					throw new DBRuntimeException(field + " is not a valid column.");
 				}
 				
-				Expression expression = (Expression)filter.getValue();
+				Expression expression1 = (Expression)filter.getValue();
+				Expression expression2 = (Expression)filter.getValue2();
 				Class<?> type = col.type();
-				Object value;
+				Object value1;
+				Object value2;
 						
-				if (expression == null) {
-					value = null;
-				} else if (expression instanceof NullValue) {
-					value = new DBNull();
-				} else if (expression instanceof List list) {
-					value =  list.stream().map(x-> this.evaluate((Expression)x, type)).toList();
+				if (expression1 == null) {
+					value1 = null;
+				} else if (expression1 instanceof NullValue) {
+					value1 = new DBNull();
+				} else if (expression1 instanceof List list) {
+					value1 =  list.stream().map(x-> this.evaluate((Expression)x, type)).toList();
 				} else {
-					value = type == Document.class ? this.evaluate(expression) : this.evaluate(expression, type);
+					value1 = type == Document.class ? this.evaluate(expression1) : this.evaluate(expression1, type);
 				}
 				
-				evaluatedFilters.add(new Filter(comp, field, value));
+				value2 = expression2 == null ? null : this.evaluate(expression2);
+				evaluatedFilters.add(new Filter(comp, field, value1, value2));
 			} catch (Exception exc) {
 				throw new DBRuntimeException(exc.getMessage());
 			}

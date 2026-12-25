@@ -509,6 +509,18 @@ public class Tree<TValue> implements Closeable, Iterable<Map.Entry<Key, TValue>>
 			} while (first.next());
 
 			return map.entrySet().iterator();
+		case STARTSWITH:
+			first = this.getFirstGE(key);
+			
+			while (first.currentKey().startsWithString(key)) {
+				map.put(first.currentKey(), first.currentValue());
+				
+				if (!first.next()) {
+					break;
+				}
+			}
+			
+			return map.entrySet().iterator();
 		default:
 			return empty;
 		}

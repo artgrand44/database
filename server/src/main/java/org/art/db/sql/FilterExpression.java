@@ -2,6 +2,7 @@
 package org.art.db.sql;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,8 +20,11 @@ public class FilterExpression extends ASTNodeAccessImpl implements Expression {
 
 
 	
-	private static final Map<String, Comparison> COMPARISONS  =
-			Map.of("<",         Comparison.LT,
+	private static final Map<String, Comparison> COMPARISONS  = new HashMap<>();
+	
+	static {
+		COMPARISONS.putAll(
+				Map.of("<",     Comparison.LT,
 			       "<=",        Comparison.LE,
 				   ">",         Comparison.GT,
 				   ">=",        Comparison.GE,
@@ -29,7 +33,12 @@ public class FilterExpression extends ASTNodeAccessImpl implements Expression {
 				   "IN",        Comparison.IN,
 				   "ISNULL",    Comparison.NULL,
 				   "ISNOTNULL", Comparison.NOT_NULL,
-				   "BETWEEN",   Comparison.BETWEEN);
+				   "BETWEEN",   Comparison.BETWEEN));
+		
+		COMPARISONS.putAll(Map.of(
+				   "INBOX",     Comparison.INBOX,
+				   "INCIRCLE",  Comparison.INCIRCLE));
+	}
 	
 		
 	private final List<Filter> filters = new ArrayList<>();
@@ -40,6 +49,10 @@ public class FilterExpression extends ASTNodeAccessImpl implements Expression {
 	
 	public FilterExpression(String field, String operator, Expression value) {
 		this.filters.add(new Filter(getComparison(operator), field, value));
+	}
+	
+	public FilterExpression(String field, String operator, Expression value1, Expression value2) {
+		this.filters.add(new Filter(getComparison(operator), field, value1, value2));
 	}
 	
 	public FilterExpression(String field, String operator, ExpressionList<?> value) {

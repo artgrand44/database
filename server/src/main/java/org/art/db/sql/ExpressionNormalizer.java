@@ -188,8 +188,15 @@ public class ExpressionNormalizer implements ExpressionVisitor {
 
 	@Override
 	public void visit(Function function) {
-		// TODO Auto-generated method stub
+		String name = function.getName();
+		ExpressionList<Expression> parameters = function.getParameters();
 		
+		if ((name.equalsIgnoreCase("inbox") || name.equalsIgnoreCase("incircle"))  
+			&& parameters.size() == 3
+			&& parameters.get(0) instanceof Column col) {
+						
+			this.replacement = new FilterExpression(col.getColumnName(), name.toUpperCase(), parameters.get(1), parameters.get(2)); 
+		}		
 	}
 
 	@Override
@@ -290,6 +297,7 @@ public class ExpressionNormalizer implements ExpressionVisitor {
 
 	@Override
 	public void visit(AndExpression andExpression) {
+		try {
 		Expression left = this.normalize(andExpression.getLeftExpression());
 		Expression right = this.normalize(andExpression.getRightExpression());
 		
@@ -306,6 +314,9 @@ public class ExpressionNormalizer implements ExpressionVisitor {
 		} else {
 			andExpression.setLeftExpression(left);
 			andExpression.setRightExpression(right);
+		}
+		} catch (Throwable thr) {
+			thr.printStackTrace();
 		}
 	}
 

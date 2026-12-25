@@ -4,6 +4,7 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
+import org.art.db.common.Comparison;
 import org.art.db.common.Document;
 import org.art.db.common.DocumentSet;
 import org.art.db.common.Filter;
@@ -30,11 +31,19 @@ public class IndexLookup extends Plan {
 		List<Key> list = null;
 		
 		for (Scan scan : this.scans) {
-			if (list == null) {
-				list = engine.getAll(scan.getIndex(), scan.getComparison(), scan.getKey());
+			List<Key> newKeys = null;
+			
+			if (scan.getComparison() == Comparison.INBOX || scan.getComparison() == Comparison.INCIRCLE) {
+				String hash = (String)scan.getKey().getKey(0);
+				double distance = (double)scan.getExtraKey().getKey(0);
+				boolean rectangle = scan.getComparison() == Comparison.INBOX;
+				
+				newKeys = engine.getAll(scan.getIndex(), hash, distance, rectangle);
 			} else {
-				list = this.merge(list, engine.getAll(scan.getIndex(), scan.getComparison(), scan.getKey()));
+				newKeys = engine.getAll(scan.getIndex(), scan.getComparison(), scan.getKey());
 			}
+			
+			list = list  == null ? newKeys : this.merge(list, newKeys);
 		}
 			
 		DocumentSet result = new DocumentSet();

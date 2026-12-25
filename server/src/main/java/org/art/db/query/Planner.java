@@ -146,6 +146,10 @@ public class Planner {
 			return null;
 		}
 		
+		if (comp == Comparison.INBOX || comp == Comparison.INCIRCLE) {
+			return new Scan(index, comp, first.getKey(), new Key(first.getKey2()));
+		}
+		
 		if (comp != Comparison.EQ) {
 			return new Scan(index, comp, first.getKey());
 		}

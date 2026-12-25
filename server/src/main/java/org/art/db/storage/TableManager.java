@@ -256,6 +256,10 @@ public class TableManager implements Closeable{
 		return this.indices.get(indexName).getAllKeys(comp, key);
 	}
 	
+	public List<Key> getAll(String indexName, String hash, double distance, boolean rectangle) throws Exception {
+		return this.indices.get(indexName).getAll(hash, distance, rectangle);
+	}
+	
 	public List<Key> getAll(String indexName, Comparison comp, Key key) throws Exception {
 		return this.indices.get(indexName).getAll(comp, key);
 	}

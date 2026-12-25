@@ -3,6 +3,7 @@ package org.art.db.storage;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -14,6 +15,10 @@ import org.art.db.common.Key;
 import org.art.db.common.Scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.github.davidmoten.geo.Coverage;
+import com.github.davidmoten.geo.GeoHash;
+import com.github.davidmoten.geo.LatLong;
 
 public class Index implements Closeable, Iterable<Map.Entry<Key, Key>> {
 	
@@ -79,6 +84,27 @@ public class Index implements Closeable, Iterable<Map.Entry<Key, Key>> {
 		
 	}
 	
+	private boolean matches(boolean rectangle, String centerHash, double distance, String hash) {
+		LatLong center = GeoHash.decodeHash(centerHash);
+		LatLong point = GeoHash.decodeHash(hash);
+		
+		if (rectangle) {
+			double topLeftLat = center.getLat() + distance;
+			double bottomRightLat = center.getLat() - distance;
+			double topLeftLon = center.getLon() - distance;
+			double bottomRightLon = center.getLon() + distance;
+			
+			return point.getLat() >= bottomRightLat && point.getLat() < topLeftLat
+                       && point.getLon() > topLeftLon && point.getLon() <= bottomRightLon;
+		} else  {
+			
+            double xdist = Math.abs(point.getLat() - center.getLat());
+            double ydist = Math.abs(point.getLon() - center.getLon());
+            
+            return Math.sqrt((xdist * xdist) + (ydist * ydist)) < distance / 2;
+		} 
+	}
+	
 	public void flush() {
 		this.tree.flushAll();
 	}
@@ -113,6 +139,33 @@ public class Index implements Closeable, Iterable<Map.Entry<Key, Key>> {
 	public List<Key> getAllBetween(Key first, Key last) throws Exception {
 		return this.tree.getAllBetween(first, last);
 	}
+	
+	public List<Key> getAll(String geohash, double distance, boolean rectangle) throws Exception {
+		LatLong point = GeoHash.decodeHash(geohash);
+		
+		double topLeftLat = point.getLat() + distance;
+		double bottomRightLat = point.getLat() - distance;
+		double topLeftLon = point.getLon() - distance;
+		double bottomRightLon = point.getLon() + distance;
+          
+        Coverage cover = GeoHash.coverBoundingBox(topLeftLat, topLeftLon, bottomRightLat, bottomRightLon);
+        
+       List<Key> result = new ArrayList<>();
+      
+        for (String hash : cover.getHashes()) {
+        	List<Key> keys = this.tree.getAllKeys(Comparison.STARTSWITH, new Key(hash));   
+        	
+        	for (Key key : keys) {   
+        		if (this.matches(rectangle, geohash, distance, (String)key.getKey(0))) {
+        			result.add(new Key(key.getKey(1)));
+        		}
+        	}
+        }
+		
+        return result;
+	}
+	
+	
 	
 	public List<Key> getAllKeys(Comparison comparison, Key key) throws Exception {
 		return this.tree.getAllKeys(comparison, key);
