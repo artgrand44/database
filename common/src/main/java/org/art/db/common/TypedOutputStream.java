@@ -109,6 +109,7 @@ public class TypedOutputStream extends DataOutputStream {
 		case String str ->      str.getBytes().length + 5;
 		case List<?> list ->    getListSize(list);
 		case DBNull _ ->        0;
+		case Shape shape ->     shape.getGeoHash().length() + 5;
 		
 		default ->              calulateSize(obj);			
 		};

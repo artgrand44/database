@@ -35,7 +35,7 @@ public class Planner {
 		// If we are doing an EQ against the leading fields of the primary key
 		// then do a table lookup.
 		
-		Scan primaryKeyScan = getScan("", primaryKeys, filters);		
+		Filter primaryKeyScan = getScan("", primaryKeys, filters);		
 				
 		if (primaryKeyScan != null && equals) {
 			return new  TableLookup(table, filters, primaryKeyScan.getKey(), selectColumns, metadata);
@@ -52,10 +52,10 @@ public class Planner {
 		
 		// Otherwise find all the ways that we could to lookups on alternate indices
 		
-		List<Scan> alternateKeyLookups = new ArrayList<>();
+		List<Filter> alternateKeyLookups = new ArrayList<>();
 		
 		for (IndexInfo info : indices) {		
-			Scan scan = getScan(info.getName(), info.getFields(), filters);
+			Filter scan = getScan(info.getName(), info.getFields(), filters);
 			
 			if (scan != null) {
 				alternateKeyLookups.add(scan);
@@ -66,8 +66,8 @@ public class Planner {
 		// then do an index scan.
 		
 		if (selectColumns != null && !selectColumns.isEmpty()) {
-			for (Scan scan : alternateKeyLookups) {
-				IndexInfo info = metadata.getIndex(scan.getIndex());
+			for (Filter scan : alternateKeyLookups) {
+				IndexInfo info = metadata.getIndex(scan.getField());
 				boolean covers = true;
 				
 				for (String name : selectColumns) {
@@ -112,9 +112,9 @@ public class Planner {
 		if (!alternateKeyLookups.isEmpty()) {
 			
 			for (int idx = 0; idx < alternateKeyLookups.size() && alternateKeyLookups.size() > 1;) {
-				Scan scan = alternateKeyLookups.get(idx);
+				Filter scan = alternateKeyLookups.get(idx);
 				
-				if (manager.getSelectivity(scan.getIndex()) > 20) {
+				if (manager.getSelectivity(scan.getField()) > 20) {
 					alternateKeyLookups.remove(idx);
 				} else {
 					idx++;
@@ -132,7 +132,7 @@ public class Planner {
 		return list.stream().filter(x -> test.test(x)).findFirst().orElse(null);
 	}
 	
-	private static Scan getScan(String index, List<String> keyFields, List<Filter> allFilters) {
+	private static Filter getScan(String index, List<String> keyFields, List<Filter> allFilters) {
 		List<Filter> filters = allFilters.stream().filter(x -> keyFields.contains(x.getField())).toList();
 		
 		if (filters.isEmpty()) {
@@ -147,11 +147,11 @@ public class Planner {
 		}
 		
 		if (comp == Comparison.INBOX || comp == Comparison.INCIRCLE) {
-			return new Scan(index, comp, first.getKey(), new Key(first.getKey2()));
+			return new Filter(comp, index, first.getValue());
 		}
 		
 		if (comp != Comparison.EQ) {
-			return new Scan(index, comp, first.getKey());
+			return new Filter(comp, index, first.getKey());
 		}
 		
 		List<Comparable<?>> keys = new ArrayList<>();
@@ -162,7 +162,7 @@ public class Planner {
 			}
 		}
 		
-		return new Scan(index, comp, new Key(keys));
+		return new Filter(comp, index, new Key(keys));
 	}
 	
 	

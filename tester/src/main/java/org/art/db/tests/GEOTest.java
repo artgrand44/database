@@ -34,7 +34,7 @@ public class GEOTest  extends BaseIntegrationTest {
 	}
 	
 	private void load() throws Exception {
-		String drop = "drop GEO if exists sharded";
+		String drop = "drop table if exists GEO";
 		String create = "CREATE TABLE GEO (id  varchar(255) NOT NULL PRIMARY KEY, hash varchar(255) NOT NULL, status varchar(255))";
 		String createIndex = "CREATE INDEX name ON GEO(hash)";
 		
@@ -68,10 +68,9 @@ public class GEOTest  extends BaseIntegrationTest {
 			insert("oliveGarden", "closed", GeoHash.encodeHash(38.770871, -121.26515));
 			insert("deli", "available", GeoHash.encodeHash(40.7641,  -73.9813)); 
 			insert("panda", "available", GeoHash.encodeHash(38.7503,  -121.308));
-			String home =  GeoHash.encodeHash(38.7554, -121.3229);
 			double local = milesToLattidude(5);
 			
-			DocumentSet set = client.executeQuery("select id from GEO where status = 'available' and inbox(hash, ?, ?)" , home, local);
+			DocumentSet set = client.executeQuery("select id from GEO where status = 'available' and inbox(hash, 38.7554, -121.3229, ?)", local);
 			Assertions.assertThat(set.size() == 2).isTrue();
 		} catch (AssertionFailedError exc) {
 			throw exc;

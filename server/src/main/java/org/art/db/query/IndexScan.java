@@ -11,13 +11,13 @@ import org.art.db.storage.TableManager;
 
 public class IndexScan extends Plan {
 
-	private final Scan scan;	
+	private final Filter scan;	
 
 	private final Key key;
 	private final List<String> keyFields;
 	private final List<String> selectColumns;
 	
-	public IndexScan(String table, List<Filter> filters, List<String> selectColumns, Scan scan, List<String> keyFields, Key key, Metadata metadata) throws Exception {
+	public IndexScan(String table, List<Filter> filters, List<String> selectColumns, Filter scan, List<String> keyFields, Key key, Metadata metadata) throws Exception {
 		super(table, filters, selectColumns, metadata);
 		
 		this.scan = scan;
@@ -29,7 +29,7 @@ public class IndexScan extends Plan {
 	
 	@Override
 	public DocumentSet execute(TableManager engine, long limit, boolean lock) throws Exception {
-		List<Key> keys = engine.getAllKeys(scan.getIndex(), scan.getComparison(), key);
+		List<Key> keys = engine.getAllKeys(scan.getField(), scan.getComparison(), key);
 		DocumentSet result = new DocumentSet();
 		
 		for (Key key : keys) {

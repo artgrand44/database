@@ -9,6 +9,7 @@ import org.art.db.common.Document;
 import org.art.db.common.DocumentSet;
 import org.art.db.common.Filter;
 import org.art.db.common.Key;
+import org.art.db.common.Shape;
 import org.art.db.storage.Metadata;
 import org.art.db.storage.TableManager;
 import org.slf4j.Logger;
@@ -19,9 +20,9 @@ public class IndexLookup extends Plan {
 	@SuppressWarnings("unused")
 	private static final Logger logger = LoggerFactory.getLogger(IndexLookup.class);
 			
-	private final List<Scan> scans;
+	private final List<Filter> scans;
 	
-	public IndexLookup(String table, List<Filter> filters, List<Scan> scans, List<String> selectColumns, Metadata metadata) throws Exception {
+	public IndexLookup(String table, List<Filter> filters, List<Filter> scans, List<String> selectColumns, Metadata metadata) throws Exception {
 		super(table, filters, selectColumns, metadata);
 		this.scans = scans;
 	}
@@ -30,17 +31,15 @@ public class IndexLookup extends Plan {
 	public DocumentSet execute(TableManager engine, long limit, boolean lock) throws Exception {
 		List<Key> list = null;
 		
-		for (Scan scan : this.scans) {
+		for (Filter scan : this.scans) {
 			List<Key> newKeys = null;
 			
 			if (scan.getComparison() == Comparison.INBOX || scan.getComparison() == Comparison.INCIRCLE) {
-				String hash = (String)scan.getKey().getKey(0);
-				double distance = (double)scan.getExtraKey().getKey(0);
-				boolean rectangle = scan.getComparison() == Comparison.INBOX;
+				Shape shape = (Shape)scan.getKey().getKey(0);
 				
-				newKeys = engine.getAll(scan.getIndex(), hash, distance, rectangle);
+				newKeys = engine.getAll(scan.getField(), shape.getGeoHash(), shape.getSize(), shape.isBox());
 			} else {
-				newKeys = engine.getAll(scan.getIndex(), scan.getComparison(), scan.getKey());
+				newKeys = engine.getAll(scan.getField(), scan.getComparison(), scan.getKey());
 			}
 			
 			list = list  == null ? newKeys : this.merge(list, newKeys);

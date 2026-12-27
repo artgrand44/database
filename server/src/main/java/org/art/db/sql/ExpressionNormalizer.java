@@ -186,16 +186,20 @@ public class ExpressionNormalizer implements ExpressionVisitor {
 		
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public void visit(Function function) {
 		String name = function.getName();
-		ExpressionList<Expression> parameters = function.getParameters();
+		ExpressionList<Expression> params = function.getParameters();
 		
 		if ((name.equalsIgnoreCase("inbox") || name.equalsIgnoreCase("incircle"))  
-			&& parameters.size() == 3
-			&& parameters.get(0) instanceof Column col) {
+			&& params.size() == 4
+			&& params.get(0) instanceof Column col) {
+			
+			boolean box = name.equalsIgnoreCase("inbox");
+			Expression shape = new ShapeExpression(params.get(1), params.get(2), params.get(3), box);
 						
-			this.replacement = new FilterExpression(col.getColumnName(), name.toUpperCase(), parameters.get(1), parameters.get(2)); 
+			this.replacement = new FilterExpression(col.getColumnName(), name.toUpperCase(), shape); 
 		}		
 	}
 

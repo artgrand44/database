@@ -51,10 +51,6 @@ public class FilterExpression extends ASTNodeAccessImpl implements Expression {
 		this.filters.add(new Filter(getComparison(operator), field, value));
 	}
 	
-	public FilterExpression(String field, String operator, Expression value1, Expression value2) {
-		this.filters.add(new Filter(getComparison(operator), field, value1, value2));
-	}
-	
 	public FilterExpression(String field, String operator, ExpressionList<?> value) {
 		this.filters.add(new Filter(getComparison(operator), field, value));
 	}

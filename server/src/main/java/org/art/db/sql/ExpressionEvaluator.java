@@ -16,6 +16,7 @@ import org.art.db.common.Document;
 import org.art.db.common.DocumentSet;
 import org.art.db.common.Filter;
 import org.art.db.common.Key;
+import org.art.db.common.Shape;
 import org.art.db.query.QueryManager;
 import org.art.db.storage.ColumnInfo;
 import org.art.db.storage.IndexInfo;
@@ -139,6 +140,8 @@ public class ExpressionEvaluator implements ExpressionVisitor {
 	Object evaluate(Expression exp) {
 		if (exp instanceof FilterExpression filterExp) {
 			this.visit(filterExp);
+		} else if (exp instanceof ShapeExpression shape) {
+			this.visit(shape);
 		} else {
 			exp.accept(this);
 		}
@@ -206,24 +209,25 @@ public class ExpressionEvaluator implements ExpressionVisitor {
 					throw new DBRuntimeException(field + " is not a valid column.");
 				}
 				
-				Expression expression1 = (Expression)filter.getValue();
-				Expression expression2 = (Expression)filter.getValue2();
+				Expression expression = (Expression)filter.getValue();
 				Class<?> type = col.type();
-				Object value1;
-				Object value2;
-						
-				if (expression1 == null) {
-					value1 = null;
-				} else if (expression1 instanceof NullValue) {
-					value1 = new DBNull();
-				} else if (expression1 instanceof List list) {
-					value1 =  list.stream().map(x-> this.evaluate((Expression)x, type)).toList();
+				Object value;
+				
+				if (expression == null) {
+					value = null;
+				} else if (expression instanceof NullValue) {
+					value = new DBNull();
+				} else if (expression instanceof List list) {
+					value =  list.stream().map(x-> this.evaluate((Expression)x, type)).toList();
+				} else if (expression instanceof ShapeExpression) {
+					value = this.evaluate(expression);
+				} else if (type == Document.class) {
+					value = this.evaluate(expression);
 				} else {
-					value1 = type == Document.class ? this.evaluate(expression1) : this.evaluate(expression1, type);
+					value = this.evaluate(expression, type);
 				}
 				
-				value2 = expression2 == null ? null : this.evaluate(expression2);
-				evaluatedFilters.add(new Filter(comp, field, value1, value2));
+				evaluatedFilters.add(new Filter(comp, field, value));
 			} catch (Exception exc) {
 				throw new DBRuntimeException(exc.getMessage());
 			}
@@ -285,6 +289,15 @@ public class ExpressionEvaluator implements ExpressionVisitor {
 		this.result = FunctionEvaluator.evaluate(this.table, this.document, function.getName(), values);
 		
 	}
+	
+	public void visit(ShapeExpression shapeExp) {
+		double latitude = this.evaluate(shapeExp.getLatitude(), Double.class);
+		double longitude = this.evaluate(shapeExp.getLongitude(), Double.class);
+		double size = this.evaluate(shapeExp.getSize(), Double.class);
+		
+		this.result = new Shape(latitude, longitude, size, shapeExp.isBox());
+		
+	}
 
 	@Override
 	public void visit(SignedExpression signedExpression) {
@@ -294,7 +307,7 @@ public class ExpressionEvaluator implements ExpressionVisitor {
 			this.result = - lng.longValue();
 			return;
 		} else if (obj instanceof Double dbl) {
-			this.result = - dbl.longValue();
+			this.result = - dbl.doubleValue();
 			return;
 		}
 		
