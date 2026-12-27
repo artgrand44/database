@@ -64,6 +64,7 @@ public class TypedInputStream extends DataInputStream {
 		case GUID ->        new GUID().deserialize(this);
 		case Date ->        new Date(this.readLong());
 		case LogEntry ->    new LogEntry().deserialize(this);
+		case Location ->    new Location(this.readUTF());
 		default ->          null;
 		};
 	}

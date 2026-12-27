@@ -20,26 +20,26 @@ public class IndexLookup extends Plan {
 	@SuppressWarnings("unused")
 	private static final Logger logger = LoggerFactory.getLogger(IndexLookup.class);
 			
-	private final List<Filter> scans;
+	private final List<Filter> indexedFilters;
 	
-	public IndexLookup(String table, List<Filter> filters, List<Filter> scans, List<String> selectColumns, Metadata metadata) throws Exception {
+	public IndexLookup(String table, List<Filter> filters, List<Filter> indexedFilters, List<String> selectColumns, Metadata metadata) throws Exception {
 		super(table, filters, selectColumns, metadata);
-		this.scans = scans;
+		this.indexedFilters = indexedFilters;
 	}
 	
 	@Override
 	public DocumentSet execute(TableManager engine, long limit, boolean lock) throws Exception {
 		List<Key> list = null;
 		
-		for (Filter scan : this.scans) {
+		for (Filter filter : this.indexedFilters) {
 			List<Key> newKeys = null;
 			
-			if (scan.getComparison() == Comparison.INBOX || scan.getComparison() == Comparison.INCIRCLE) {
-				Shape shape = (Shape)scan.getKey().getKey(0);
+			if (filter.getComparison() == Comparison.INBOX || filter.getComparison() == Comparison.INCIRCLE) {
+				Shape shape = (Shape)filter.getValue();
 				
-				newKeys = engine.getAll(scan.getField(), shape.getGeoHash(), shape.getSize(), shape.isBox());
+				newKeys = engine.getAll(filter.getField(), shape.getGeoHash(), shape.getSize(), shape.isBox());
 			} else {
-				newKeys = engine.getAll(scan.getField(), scan.getComparison(), scan.getKey());
+				newKeys = engine.getAll(filter.getField(), filter.getComparison(), filter.getKey());
 			}
 			
 			list = list  == null ? newKeys : this.merge(list, newKeys);
@@ -107,7 +107,7 @@ public class IndexLookup extends Plan {
 
 	@Override
 	public String toString() {
-		return "IndexLookup [scans=" + scans + ",  filters=" + filters + "]";
+		return "IndexLookup [scans=" + indexedFilters + ",  filters=" + filters + "]";
 	}
 
 	

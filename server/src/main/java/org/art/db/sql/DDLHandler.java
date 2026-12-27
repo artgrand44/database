@@ -16,6 +16,7 @@ import org.art.db.common.Converter;
 import org.art.db.common.DBRuntimeException;
 import org.art.db.common.Document;
 import org.art.db.common.GUID;
+import org.art.db.common.Location;
 import org.art.db.security.SecurityHandler;
 import org.art.db.security.User;
 import org.art.db.storage.ColumnInfo;
@@ -25,6 +26,8 @@ import org.art.db.storage.Metadata;
 import org.art.db.storage.StorageManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+
 
 import net.sf.jsqlparser.schema.Table;
 import net.sf.jsqlparser.statement.alter.Alter;
@@ -59,7 +62,8 @@ public class DDLHandler {
 		SQL_TYPES.put("NTEXT",    String.class);
 		SQL_TYPES.put("DOCUMENT", Document.class);
 		SQL_TYPES.put("GUID",     GUID.class);
-		SQL_TYPES.put("LIST",     List.class);    
+		SQL_TYPES.put("LIST",     List.class);
+		SQL_TYPES.put("LOCATION", Location.class);    
 	}
  
 	private static Map<String, Integer> privs = Map.of("delete", User.DELETE, "select", User.SELECT, "insert", User.INSERT, "update", User.UPDATE);

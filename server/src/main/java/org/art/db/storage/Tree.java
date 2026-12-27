@@ -512,7 +512,7 @@ public class Tree<TValue> implements Closeable, Iterable<Map.Entry<Key, TValue>>
 		case STARTSWITH:
 			first = this.getFirstGE(key);
 			
-			while (first.currentKey().startsWithString(key)) {
+			while (first.currentKey().startsWithGeoHash(key)) {
 				map.put(first.currentKey(), first.currentValue());
 				
 				if (!first.next()) {

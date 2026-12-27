@@ -30,7 +30,6 @@ public class QueryManager {
 		manager.insert(doc, true, true);
 	}
 	
-	@SuppressWarnings("resource")
 	public DocumentSet select(String table, List<String> selectColumns, List<Filter> filters, long limit, boolean lock) throws Exception {
 		
 		// Find the documents that match the filter

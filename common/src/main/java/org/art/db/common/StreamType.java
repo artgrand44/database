@@ -21,5 +21,6 @@ public enum StreamType {
 	GUID,
 	Date,
 	LogEntry,
+	Location,
 }
 

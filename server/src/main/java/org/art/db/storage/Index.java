@@ -15,6 +15,7 @@ import org.art.db.common.Key;
 import org.art.db.common.Scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.art.db.common.Location;
 
 import com.github.davidmoten.geo.Coverage;
 import com.github.davidmoten.geo.GeoHash;
@@ -153,10 +154,12 @@ public class Index implements Closeable, Iterable<Map.Entry<Key, Key>> {
        List<Key> result = new ArrayList<>();
       
         for (String hash : cover.getHashes()) {
-        	List<Key> keys = this.tree.getAllKeys(Comparison.STARTSWITH, new Key(hash));   
+        	List<Key> keys = this.tree.getAllKeys(Comparison.STARTSWITH, new Key(new Location(hash)));   
         	
         	for (Key key : keys) {   
-        		if (this.matches(rectangle, geohash, distance, (String)key.getKey(0))) {
+        		Location keyLocation = (Location)key.getKey(0);
+        		
+        		if (this.matches(rectangle, geohash, distance, keyLocation.getGeoHash())) {
         			result.add(new Key(key.getKey(1)));
         		}
         	}

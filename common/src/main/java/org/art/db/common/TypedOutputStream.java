@@ -64,9 +64,10 @@ public class TypedOutputStream extends DataOutputStream {
 		case GUID guid ->       { this.writeByte(StreamType.GUID.ordinal());        guid.serialize(this); }
 		case String str ->      { this.writeByte(StreamType.String.ordinal());      this.writeString(str); }
 		case List<?> list ->    { this.writeByte(StreamType.List.ordinal());        this.writeList(list); }
+		case Location loc ->    { this.writeByte(StreamType.Location.ordinal());    this.writeUTF(loc.getGeoHash()); }
 		case DBNull _ ->        { this.writeByte(StreamType.DBNull.ordinal()); }
 		
-		default ->              throw new IOException("Illegal field type");			
+		default ->              throw new IOException("Illegal field type " + obj.getClass().getSimpleName());			
 		}
 	
 	}
@@ -109,8 +110,6 @@ public class TypedOutputStream extends DataOutputStream {
 		case String str ->      str.getBytes().length + 5;
 		case List<?> list ->    getListSize(list);
 		case DBNull _ ->        0;
-		case Shape shape ->     shape.getGeoHash().length() + 5;
-		
 		default ->              calulateSize(obj);			
 		};
 	}
@@ -143,7 +142,7 @@ public class TypedOutputStream extends DataOutputStream {
 		case String _ ->        true;
 		case List<?> _ ->       true;
 		case DBNull _ ->        true;
-		
+		case Location _ ->      true;
 		default ->              false;			
 		};
 	}

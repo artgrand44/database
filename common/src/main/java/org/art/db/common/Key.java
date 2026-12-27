@@ -153,10 +153,15 @@ public class Key implements Comparable<Key> {
 		return true;
 	}
 	
-	public boolean startsWithString(Key key) {
-		if (this.keys.length != 0 && this.keys[0] instanceof String string1 && key.keys.length != 0 && key.keys[0] instanceof String string2) {
-			return string1.startsWith(string2);
+	public boolean startsWithGeoHash(Key that) {
+		if (keys.length == 0  || that.keys.length == 0) {
+			return false;
 		}
+		
+		if (this.keys[0] instanceof Location loc && that.keys[0] instanceof Location thatLoc) {
+			return loc.getGeoHash().startsWith(thatLoc.getGeoHash());
+		}
+		
 		
 		return false;
 	}
