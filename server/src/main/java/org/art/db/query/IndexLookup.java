@@ -37,7 +37,7 @@ public class IndexLookup extends Plan {
 			if (filter.getComparison() == Comparison.INBOX || filter.getComparison() == Comparison.INCIRCLE) {
 				Shape shape = (Shape)filter.getValue();
 				
-				newKeys = engine.getAll(filter.getField(), shape.getGeoHash(), shape.getSize(), shape.isBox());
+				newKeys = engine.getAll(filter.getField(), shape);
 			} else {
 				newKeys = engine.getAll(filter.getField(), filter.getComparison(), filter.getKey());
 			}

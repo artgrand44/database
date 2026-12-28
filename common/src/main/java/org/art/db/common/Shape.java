@@ -3,6 +3,7 @@ package org.art.db.common;
 import java.util.Objects;
 
 import com.github.davidmoten.geo.GeoHash;
+import com.github.davidmoten.geo.LatLong;
 
 public class Shape implements Comparable<Shape>{
 	private final double size;
@@ -27,6 +28,26 @@ public class Shape implements Comparable<Shape>{
 		return geoHash;
 	}
 
+	public boolean contains(Location location) {		
+		LatLong center = GeoHash.decodeHash(this.geoHash);
+		LatLong point = GeoHash.decodeHash(location.getGeoHash());
+		
+		if (this.isBox()) {
+			double topLeftLat = center.getLat() + this.size;
+			double bottomRightLat = center.getLat() - this.size;
+			double topLeftLon = center.getLon() - this.size;
+			double bottomRightLon = center.getLon() + this.size;
+			
+			return point.getLat() >= bottomRightLat && point.getLat() < topLeftLat
+                       && point.getLon() > topLeftLon && point.getLon() <= bottomRightLon;
+		} else  {			
+            double xdist = Math.abs(point.getLat() - center.getLat());
+            double ydist = Math.abs(point.getLon() - center.getLon());
+            
+            return Math.sqrt((xdist * xdist) + (ydist * ydist)) < this.size / 2;
+		} 
+	}
+	
 	@Override
 	public int hashCode() {
 		return Objects.hash(geoHash, Boolean.valueOf(box), Double.valueOf(size));
