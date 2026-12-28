@@ -16,8 +16,7 @@ public enum Comparison {
 	NOT_NULL((x, _)   -> x != null,                           false, "not null"),
 	BETWEEN((x, y)    -> between(x, y),                       true, "between"),
 	STARTSWITH((x, y) -> ((String)x).startsWith((String)y),   true, "starts with"),
-	INBOX((_, _)      -> true,                                true, "inbox"),
-	INCIRCLE((_, _)   -> true,                                true, "inbox");
+	INSHAPE((x, y)    -> ((Shape)y).contains((Location)x),    true, "inbox");
 
 	private final boolean indexable;
 	private final String sql;

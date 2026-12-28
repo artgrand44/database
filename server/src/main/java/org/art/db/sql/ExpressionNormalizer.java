@@ -199,7 +199,7 @@ public class ExpressionNormalizer implements ExpressionVisitor {
 			boolean box = name.equalsIgnoreCase("inbox");
 			Expression shape = new ShapeExpression(params.get(1), params.get(2), params.get(3), box);
 						
-			this.replacement = new FilterExpression(col.getColumnName(), name.toUpperCase(), shape); 
+			this.replacement = new FilterExpression(col.getColumnName(), "INSHAPE", shape); 
 		}		
 	}
 

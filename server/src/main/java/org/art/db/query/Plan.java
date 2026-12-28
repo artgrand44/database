@@ -97,9 +97,6 @@ public abstract class Plan  {
 				}
 				
 				break;
-			case INBOX:
-			case INCIRCLE:
-				return true;
 			default:
 				if (!comparison.matches(actual == null ? new DBNull() : actual, expected, expected.getClass())) {
 					return false;

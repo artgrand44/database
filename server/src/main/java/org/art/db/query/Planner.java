@@ -146,7 +146,7 @@ public class Planner {
 			return null;
 		}
 		
-		if (comp == Comparison.INBOX || comp == Comparison.INCIRCLE) {
+		if (comp == Comparison.INSHAPE) {
 			return new Filter(comp, index, first.getValue());
 		}
 		

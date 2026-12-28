@@ -34,7 +34,7 @@ public class IndexLookup extends Plan {
 		for (Filter filter : this.indexedFilters) {
 			List<Key> newKeys = null;
 			
-			if (filter.getComparison() == Comparison.INBOX || filter.getComparison() == Comparison.INCIRCLE) {
+			if (filter.getComparison() == Comparison.INSHAPE) {
 				Shape shape = (Shape)filter.getValue();
 				
 				newKeys = engine.getAll(filter.getField(), shape);

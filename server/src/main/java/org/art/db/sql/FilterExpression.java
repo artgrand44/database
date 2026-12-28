@@ -36,8 +36,7 @@ public class FilterExpression extends ASTNodeAccessImpl implements Expression {
 				   "BETWEEN",   Comparison.BETWEEN));
 		
 		COMPARISONS.putAll(Map.of(
-				   "INBOX",     Comparison.INBOX,
-				   "INCIRCLE",  Comparison.INCIRCLE));
+				   "INSHAPE",     Comparison.INSHAPE));
 	}
 	
 		
