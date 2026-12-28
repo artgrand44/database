@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.List;
 
 import org.art.db.common.Converter;
+import org.art.db.common.Location;
 import org.art.db.common.DBRuntimeException;
 import org.art.db.common.Document;
 import org.art.db.common.GUID;
@@ -74,7 +75,10 @@ public class FunctionEvaluator {
 			case "hours":
 				cal = toCalendar(validate(name, parameters, 0, Date.class));
 				
-				return Long.valueOf(cal.get(Calendar.HOUR_OF_DAY));	
+				return Long.valueOf(cal.get(Calendar.HOUR_OF_DAY));
+				
+			case "location":
+				return new Location(validate(name, parameters, 0, Double.class), validate(name, parameters, 1, Double.class));
 				
 			case "lower":
 				return validate(name, parameters, 0, String.class).toLowerCase();
