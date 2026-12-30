@@ -23,6 +23,7 @@ import org.art.db.common.Key;
 import org.art.db.common.LogEntry;
 import org.art.db.common.Scheduler;
 import org.art.db.common.Shape;
+import org.art.db.common.LogEntry.Operation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,7 +41,11 @@ public class TableManager implements Closeable{
 	private final ConcurrentMap<String, Index> indices = new ConcurrentHashMap<>();
 	private final LockManager<Key> primaryKeyLockManager = new LockManager<>();
 	private final LockManager<Key> alternateKeyLockManager = new LockManager<>();
+	public final File logFile;
+	public final LogOutputStream log;
 	private boolean checkConstraints;
+	
+	
 	
 	private Metadata metadata;
 	
@@ -51,6 +56,8 @@ public class TableManager implements Closeable{
 		this.metadataFile = DBFiles.getMetadata(tableName);
 		this.metadata = metadataFile.exists() ? new ObjectMapper().readValue(metadataFile, Metadata.class) : new Metadata(tableName);
 		this.indexInfo = metadata.getIndices();
+		this.logFile = DBFiles.getTableLog(tableName);
+		this.log = new LogOutputStream(this.logFile);
 		
 		for (IndexInfo info : this.indexInfo) {
 			String name = info.getName();
@@ -73,6 +80,8 @@ public class TableManager implements Closeable{
 		
 		if (logs != null) {
 			List<File> list = Arrays.asList(logs);
+			
+			logger.info("Create table " + tableName + " logs " + list);
 			
 			Collections.sort(list, (a, b) -> a.getName().compareTo(b.getName()));
 			
@@ -346,6 +355,8 @@ public class TableManager implements Closeable{
 				}
 			}
 			
+			this.log(Operation.INSERT,  primaryKey, doc, propagate, log);
+			
 			this.timestamps.put(primaryKey, System.currentTimeMillis());
 			this.table.insert(primaryKey, doc, propagate, log);
 			
@@ -381,6 +392,8 @@ public class TableManager implements Closeable{
 	public void remove(Document doc, boolean propagate, boolean log) throws Exception {
 		Key primaryKey = this.buildKey(doc, this.metadata.getPrimaryKeyFields());
 		
+		this.log(Operation.REMOVE, primaryKey, null, propagate, log);
+		
 		this.timestamps.put(primaryKey, System.currentTimeMillis());
 		this.table.remove(primaryKey, propagate, log);
 		
@@ -395,6 +408,14 @@ public class TableManager implements Closeable{
 		return this.table.renewLease(new Key(key), owner, timeout);
 	}
 	
+	protected void log(Operation op, Key key, Document value, boolean propagate, boolean log) throws Exception {
+
+		LogEntry entry = new LogEntry(op, key, value, System.currentTimeMillis(), propagate);
+
+		if (log) {
+			this.log.write(entry);
+		}
+	}
 	
 	public void mergeAll() {
 		this.table.mergeAll();
@@ -430,11 +451,11 @@ public class TableManager implements Closeable{
 					}
 				}	
 			}
+			this.log(Operation.UPDATE,  primaryKey, newDoc, propagate, log);
 			
 			this.timestamps.put(primaryKey, System.currentTimeMillis());
 			this.table.update(primaryKey, newDoc, propagate, log);			
-			
-			
+						
 			for (IndexInfo info : this.indexInfo) {
 				Index index = this.indices.get(info.getName());
 				
@@ -470,6 +491,7 @@ public class TableManager implements Closeable{
 	}
 	
 	public void crash() throws Exception {
+		this.log.close();
 		this.table.crash();
 	}
 }

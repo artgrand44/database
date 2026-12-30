@@ -48,7 +48,7 @@ public class Table implements Closeable {
 	
 	private static final LinkedBlockingQueue<MergeQueueEntry> mergeQueue =  new LinkedBlockingQueue<>();
 	
-	private static final long MAX_LOG_SIZE = 1024 * 1024 * 512;
+	private static final int MAX_QUEUE_SEGMENT_SIZE = 200;
 	
 	static {
 		Scheduler.DEFAULT.submit(Table::mergerLoop);
@@ -115,7 +115,6 @@ public class Table implements Closeable {
 	
 	public void crash() throws Exception {
 		if (this.currentSegment != null) {
-			this.currentSegment.crash();
 			this.currentSegment = this.isQueue
 					              ? new QueueSegment(this.table, this.discoveryHandler, this.environment)
 					              : new MemorySegment(this.table, this.discoveryHandler, this.environment);
@@ -380,7 +379,6 @@ public class Table implements Closeable {
 				}
 
 				segment.close();
-				segment.deleteLog();
 			} finally {
 				this.writeLock.unlock();
 				mergeQueue.add(new MergeQueueEntry(this, file));
@@ -408,7 +406,6 @@ public class Table implements Closeable {
 				((QueueSegment)this.currentSegment).merge((QueueSegment)this.prevSegment);
 				this.segments.remove(this.prevSegment);
 				this.prevSegment.close();
-				this.prevSegment.deleteLog();
 			} else {
 				Scheduler.DEFAULT.submit(() -> { this.save(this.prevSegment); this.prevSegment = null;});
 				this.currentSegment = new MemorySegment(this.table, this.discoveryHandler, this.environment);
@@ -429,11 +426,11 @@ public class Table implements Closeable {
 		long delta = time - lastSwitch;
 		
 		try {
-			if ((this.currentSegment.getDocumentCount() > 10000 || this.currentSegment.getLogSize() > MAX_LOG_SIZE) && this.prevSegment == null && !this.closed) {
+			if (this.currentSegment.getDocumentCount() > 10000 && this.prevSegment == null && !this.closed) {
 				lastSwitch = time;
 				logger.info("switching delta " + delta + " count = " + this.currentSegment.getDocumentCount() + " size " + this.currentSegment.size());
 				switchSegments();
-			} else if (this.isQueue && this.currentSegment.getLogSize() > MAX_LOG_SIZE) {
+			} else if (this.isQueue && this.currentSegment.getDocumentCount() > MAX_QUEUE_SEGMENT_SIZE) {
 				switchSegments();
 			} 
 		} finally {

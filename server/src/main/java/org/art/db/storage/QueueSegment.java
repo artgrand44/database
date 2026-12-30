@@ -80,9 +80,8 @@ public class QueueSegment extends MemorySegment {
 		super.close();
 	}
 	
-	@Override
 	public void deleteLog() {
-		super.deleteLog();
+		//super.deleteLog();
 		this.lock();
 		this.entries.clear();
 		this.unlock();

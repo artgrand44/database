@@ -40,17 +40,6 @@ public class MemorySegment extends Segment {
 	@SuppressWarnings("unused")
 	private static final Logger logger = LoggerFactory.getLogger(MemorySegment.class);
 	
-	
-	/**
-	 * The log file
-	 */
-	protected final File logFile;
-	
-	/**
-	 * The log
-	 */
-	public final LogOutputStream log;
-	
 	/**
 	 * The table name
 	 */
@@ -127,8 +116,7 @@ public class MemorySegment extends Segment {
 		
 		long delay = interval.toMillis();
 		
-		this.logFile = DBFiles.getTableLog(table);
-		this.log = new LogOutputStream(this.logFile);
+		
 		this.table = table;
 		this.discoveryHandler = discoveryHandler;
 		this.broadcastHandler = SCHEDULER.scheduleAtFixedRate(this::broadcastTimer, 1,  delay,  TimeUnit.MILLISECONDS);
@@ -187,15 +175,10 @@ public class MemorySegment extends Segment {
 			}
 			
 			this.broadcastTimer();
-			this.log.close();
 			this.documents = null;
 		} finally {
 			this.closed = true;
 		}
-	}
-	
-	public void crash() throws IOException {
-		this.log.close();
 	}
 	
 
@@ -210,20 +193,12 @@ public class MemorySegment extends Segment {
 
 		LogEntry entry = new LogEntry(op, key, value, System.currentTimeMillis(), propagate);
 
-		if (log) {
-			this.log.write(entry);
-		}
-
 		if (propagate) {
 			this.currentBroadcastBatch.add(entry);
 		}
 	
 	}
 	
-	@Override
-	public void deleteLog() {
-		this.logFile.delete();
-	}
 	
 	@Override
 	public Document get(Key key) throws Exception {
@@ -233,10 +208,6 @@ public class MemorySegment extends Segment {
 	@Override
 	public long getDocumentCount() {
 		return this.documentCount.get();
-	}
-	
-	public long getLogSize() {
-		return this.log.getLength();
 	}
 	
 	/**
@@ -314,7 +285,7 @@ public class MemorySegment extends Segment {
 	
 	@Override
 	public String toString() {
-		return "MemorySegment [logFile=" + logFile.getName() + ", closed=" + closed + ", id=" + id +  "]";
+		return "MemorySegment [closed=" + closed + ", id=" + id +  "]";
 	}
 
 	public boolean isSaved() {
